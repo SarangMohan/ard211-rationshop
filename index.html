@@ -255,7 +255,7 @@
     <!-- Step 1: Scheme Ration Sales -->
     <div id="staffStep1"></div>
 
-    <!-- Step 2: Extra Sales, K-Store, Chaaku Sale (With Delete Row Buttons!) -->
+    <!-- Step 2: Extra Sales, K-Store, Chaaku Sale -->
     <div id="staffStep2" class="hidden">
       <div class="card">
         <h3 style="margin:0 0 4px;">അധിക വിൽപ്പന (Extra Commodity Sale)</h3>
@@ -283,9 +283,12 @@
       </div>
     </div>
 
-    <!-- Step 3: Clean Closing Stock Count -->
+    <!-- Step 3: Commodity-Wise Physical Closing Stock Count -->
     <div id="staffStep3" class="hidden">
-      <div class="card summary-box" id="commodityTotalPreview"></div>
+      <div class="card" style="background:#ecfdf5; border:1px solid #a7f3d0; padding:12px 16px;">
+        <b style="color:#065f46;">കടയിലെ ആകെ ബാക്കി സ്റ്റോക്ക് (Commodity Closing Balance)</b>
+        <div class="muted" style="margin-top:2px;">റേഷൻ വിൽപ്പനയും അധിക വിൽപ്പനയും തനിയെ കുറച്ചിട്ടുണ്ട്. കടയിലുള്ള ആകെ ബാക്കി തൂക്കം മാത്രം നൽകുക.</div>
+      </div>
       <div id="stockCards"></div>
       <div style="padding: 0 12px;">
         <button class="btn btn-primary btn-block" onclick="setStaffTab(4)">അടുത്തത്: പണം & UPI (Next: Cash) →</button>
@@ -324,6 +327,9 @@
       </div>
 
       <div class="card">
+        <div style="text-align:center; font-size:14px; color:#475569; margin-bottom:8px;">
+          Expected Drawer Cash (Grand − UPI − Exp): <b id="expectedCashDisplay">₹0.00</b>
+        </div>
         <div id="varianceBox" class="alert-box badge-green">
           വ്യത്യാസം (Cash Difference): ₹0.00
           <div style="font-size:13px; font-weight:400; margin-top:4px;">കൃത്യം (Balanced)</div>
@@ -395,7 +401,7 @@
     </div>
   </div>
 
-  <!-- SCREEN 5: DAD'S ADMIN DASHBOARD (With Date-Range & Monthly Sales/Cash Reports) -->
+  <!-- SCREEN 5: DAD'S ADMIN DASHBOARD -->
   <div id="adminScreen" class="container hidden">
     <div class="header admin-hdr">
       <div>
@@ -416,40 +422,36 @@
       <button class="btn btn-orange" onclick="openRateWindow()">₹ Edit Scheme Rates</button>
     </div>
 
-    <!-- ADMIN TAB 1: Date-to-Date & Monthly Sales + Cash + Scheme/Commodity Breakdown -->
+    <!-- ADMIN TAB 1 -->
     <div id="adminStep1">
       <div class="card">
-        <h3 style="margin:0 0 10px;">Sales & Cash Filter (Date / Month)</h3>
+        <h3 style="margin:0 0 10px;">Select Date or Period (ഇന്നലെ / ഏത് തീയതി / മാസം)</h3>
         <div class="filter-pill-row">
-          <button class="pill-btn active" id="flt_today" onclick="applyQuickFilter('TODAY')">Today</button>
-          <button class="pill-btn" id="flt_month" onclick="applyQuickFilter('THIS_MONTH')">This Month</button>
+          <button class="pill-btn" id="flt_today" onclick="applyQuickFilter('TODAY')">Today (ഇന്ന്)</button>
+          <button class="pill-btn" id="flt_yesterday" onclick="applyQuickFilter('YESTERDAY')">Yesterday (ഇന്നലെ)</button>
+          <button class="pill-btn active" id="flt_month" onclick="applyQuickFilter('THIS_MONTH')">This Month</button>
           <button class="pill-btn" id="flt_lastmonth" onclick="applyQuickFilter('LAST_MONTH')">Last Month</button>
-          <button class="pill-btn" id="flt_all" onclick="applyQuickFilter('ALL')">Last 30 Days</button>
         </div>
 
         <div class="grid-2" style="margin-bottom:8px;">
           <div>
-            <label class="muted" style="font-weight:700;">From Date</label>
-            <input type="date" id="repFromDate" style="font-size:15px;" />
+            <label class="muted" style="font-weight:700;">From Date (ആരംഭ തീയതി)</label>
+            <input type="date" id="repFromDate" style="font-size:15px;" onchange="setSingleDayFromDate()" />
           </div>
           <div>
-            <label class="muted" style="font-weight:700;">To Date</label>
+            <label class="muted" style="font-weight:700;">To Date (അവസാന തീയതി)</label>
             <input type="date" id="repToDate" style="font-size:15px;" />
           </div>
         </div>
-        <button class="btn btn-dark btn-block" onclick="loadOwnerRangeReport()">Search Date Range / കണക്ക് കാണുക</button>
+        <div class="grid-2">
+          <button class="btn btn-blue" onclick="viewSingleSelectedDate()">Single Day (ഒരു ദിവസം മാത്രം)</button>
+          <button class="btn btn-dark" onclick="loadOwnerRangeReport()">Show Range (കണക്ക് കാണുക)</button>
+        </div>
       </div>
 
-      <!-- Aggregated Cash & Sales Summary for Selected Period -->
       <div id="periodSummaryBox"></div>
-
-      <!-- Commodity-Only Sales Breakdown for Selected Period -->
       <div id="periodCommodityBreakdown"></div>
-
-      <!-- Scheme + Commodity Sales Breakdown for Selected Period -->
       <div id="periodSchemeCommodityBreakdown"></div>
-
-      <!-- Daily Closing Cards in Selected Period -->
       <div id="periodDailyCards"></div>
     </div>
 
@@ -504,18 +506,27 @@
   let schemes = [];
   let items = [];
   let rates = [];
+
+  let commodityOpeningMap = {};
+  let todayCommodityLorryMap = {};
   let schemeOpeningMap = {};
-  let todayLorryMap = {};
+  let todaySchemeLorryMap = {};
 
   let schemeQty = {};
   let extraSales = [{ item_id: '', quantity: '', amount: '' }];
   let otherIncomes = [{ income_type: 'ചാക്ക് വിൽപ്പന (Chaaku Sale)', amount: '' }];
-  let schemePhysicalStock = {};
+  let commodityPhysicalStock = {};
   let lorryEntryQty = {};
   let editedRatesMap = {};
 
   function todayStr() {
     return new Date().toISOString().slice(0, 10);
+  }
+
+  function yesterdayStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
   }
 
   function cleanNum(v) {
@@ -616,7 +627,7 @@
       document.getElementById('adminScreen').classList.remove('hidden');
       document.getElementById('adminSubtitle').textContent = currentUser.full_name;
       await renderAdmin();
-      await applyQuickFilter('THIS_MONTH');
+      await applyQuickFilter('YESTERDAY');
     } else {
       document.getElementById('staffScreen').classList.remove('hidden');
       document.getElementById('staffSubtitle').textContent = currentUser.full_name + ' • ' + todayStr();
@@ -625,27 +636,39 @@
   }
 
   async function loadMasterData() {
-    const [sRes, iRes, rRes, stRes, lorryRes] = await Promise.all([
+    const [sRes, iRes, rRes, commHistRes, stRes, lorryRes] = await Promise.all([
       db.from('schemes').select('*').eq('is_active', true).order('scheme_id'),
       db.from('items').select('*').eq('is_active', true).order('item_id'),
       db.from('scheme_item_rates').select('*').eq('is_active', true),
-      db.from('daily_stock_reconciliation').select('scheme_id, item_id, physical_closing').order('stock_id', { ascending: false }).limit(120),
+      db.from('v_commodity_stock_summary').select('item_id, total_physical_closing').limit(60),
+      db.from('daily_stock_reconciliation').select('scheme_id, item_id, physical_closing, expected_closing').order('stock_id', { ascending: false }).limit(150),
       db.from('lorry_stock_inwards').select('scheme_id, item_id, quantity').eq('inward_date', todayStr())
     ]);
     schemes = sRes.data || [];
     items = iRes.data || [];
     rates = rRes.data || [];
 
+    commodityOpeningMap = {};
+    (commHistRes.data || []).forEach(r => {
+      if (commodityOpeningMap[r.item_id] === undefined) {
+        commodityOpeningMap[r.item_id] = Number(r.total_physical_closing);
+      }
+    });
+
     schemeOpeningMap = {};
     (stRes.data || []).forEach(r => {
       const key = `${r.scheme_id || 0}_${r.item_id}`;
-      if (schemeOpeningMap[key] === undefined) schemeOpeningMap[key] = Number(r.physical_closing);
+      if (schemeOpeningMap[key] === undefined) {
+        schemeOpeningMap[key] = Number(r.physical_closing);
+      }
     });
 
-    todayLorryMap = {};
+    todaySchemeLorryMap = {};
+    todayCommodityLorryMap = {};
     (lorryRes.data || []).forEach(l => {
       const key = `${l.scheme_id}_${l.item_id}`;
-      todayLorryMap[key] = (todayLorryMap[key] || 0) + Number(l.quantity);
+      todaySchemeLorryMap[key] = (todaySchemeLorryMap[key] || 0) + Number(l.quantity);
+      todayCommodityLorryMap[l.item_id] = (todayCommodityLorryMap[l.item_id] || 0) + Number(l.quantity);
     });
   }
 
@@ -666,7 +689,6 @@
     return u;
   }
 
-  // ADD NEW ITEM MODAL
   function openAddItemModal() {
     document.getElementById('newItemEn').value = '';
     document.getElementById('newItemMl').value = '';
@@ -742,7 +764,6 @@
     else renderStaff();
   }
 
-  // RATE EDIT WINDOW
   function openRateWindow() {
     document.getElementById('staffScreen').classList.add('hidden');
     document.getElementById('adminScreen').classList.add('hidden');
@@ -850,7 +871,6 @@
     }
   }
 
-  // LORRY STOCK WINDOW
   async function openLorryWindow() {
     document.getElementById('staffScreen').classList.add('hidden');
     document.getElementById('adminScreen').classList.add('hidden');
@@ -966,7 +986,6 @@
     });
   }
 
-  // STAFF DAILY CLOSING FLOW
   function setStaffTab(n) {
     for (let i = 1; i <= 4; i++) {
       document.getElementById('staffStep' + i).classList.toggle('hidden', i !== n);
@@ -1023,7 +1042,6 @@
     renderStockCards();
   }
 
-  // Extra Sales Rows WITH Delete Row Button (✕)
   function renderExtraRows() {
     const box = document.getElementById('extraRows');
     box.innerHTML = '';
@@ -1057,7 +1075,6 @@
     recalcTotals();
   }
 
-  // Chaaku / Other Cash Income Rows WITH Delete Row Button (✕)
   function renderIncomeRows() {
     const box = document.getElementById('incomeRows');
     box.innerHTML = '';
@@ -1084,69 +1101,52 @@
     recalcTotals();
   }
 
+  function getTodayTotalSoldForCommodity(itemId) {
+    let rationSold = 0;
+    schemes.forEach(s => {
+      rationSold += cleanNum(schemeQty[`${s.scheme_id}_${itemId}`]);
+    });
+    let extraSold = 0;
+    extraSales.forEach(ex => {
+      if (Number(ex.item_id) === Number(itemId)) {
+        extraSold += cleanNum(ex.quantity);
+      }
+    });
+    return { rationSold, extraSold, totalSold: rationSold + extraSold };
+  }
+
   function renderStockCards() {
     const box = document.getElementById('stockCards');
     box.innerHTML = '';
 
-    schemes.forEach(s => {
-      const colorClass = s.card_color === 'YELLOW' ? 'card-yellow' :
-                         s.card_color === 'PINK' ? 'card-pink' :
-                         s.card_color === 'BLUE' ? 'card-blue' :
-                         s.card_color === 'WHITE' ? 'card-white' : 'card-green';
-      const schemeItems = getItemsForScheme(s.scheme_id).filter(i => i.track_stock);
-      if (!schemeItems.length) return;
-
-      let rowsHtml = '';
-      schemeItems.forEach(it => {
-        const key = `${s.scheme_id}_${it.item_id}`;
-        const openVal = schemeOpeningMap[key] || 0;
-        const lorryVal = todayLorryMap[key] || 0;
-        const soldVal = cleanNum(schemeQty[key]);
-        rowsHtml += `
-          <div class="item-row row-between">
-            <div style="flex:1;">
-              <b>${it.name_ml || it.name_en} (${it.name_en})</b>
-              <div class="muted">
-                രാവിലെ (Open): <b>${openVal}</b> ${lorryVal > 0 ? `• <span style="color:#5b21b6;">ലോറി: +${lorryVal}</span>` : ''} • വിറ്റത് (Sold): <b>${soldVal} ${it.unit}</b>
-              </div>
-            </div>
-            <div style="width:125px;">
-              <label style="font-size:11px; font-weight:700; color:#065f46; display:block; text-align:right;">ബാക്കി (${it.unit})</label>
-              <input type="text" inputmode="decimal" placeholder="0" value="${schemePhysicalStock[key] || ''}"
-                oninput="schemePhysicalStock['${key}'] = this.value; updateCommodityStockPreview();"
-                class="num-box" style="border-color:#059669;" />
-            </div>
-          </div>`;
-      });
+    items.filter(i => i.track_stock).forEach(it => {
+      const openVal = commodityOpeningMap[it.item_id] || 0;
+      const lorryVal = todayCommodityLorryMap[it.item_id] || 0;
+      const soldInfo = getTodayTotalSoldForCommodity(it.item_id);
+      const expectedVal = openVal + lorryVal - soldInfo.totalSold;
 
       const card = document.createElement('div');
-      card.className = 'card ' + colorClass;
-      card.innerHTML = `<h3 style="margin:0 0 6px;">${s.scheme_code} ബാക്കി സ്റ്റോക്ക് (Closing Stock)</h3>${rowsHtml}`;
+      card.className = 'card card-green';
+      card.innerHTML = `
+        <div class="row-between" style="margin-bottom:8px;">
+          <div>
+            <b style="font-size:17px;">${it.name_ml || it.name_en} (${it.name_en})</b>
+            <div class="muted" style="margin-top:2px;">
+              രാവിലെ (Open): <b>${openVal}</b> ${lorryVal > 0 ? `• <span style="color:#5b21b6;">ലോറി: +${lorryVal}</span>` : ''} • വിറ്റത് (Sold): <b>${soldInfo.totalSold} ${it.unit}</b>
+            </div>
+            <div style="font-size:13px; color:#065f46; font-weight:700; margin-top:2px;">
+              കണക്കനുസരിച്ച് ബാക്കി (Expected): ${expectedVal.toFixed(2)} ${it.unit}
+            </div>
+          </div>
+          <div style="width:130px;">
+            <label style="font-size:11px; font-weight:700; color:#065f46; display:block; text-align:right;">കടയിലെ ബാക്കി (${it.unit})</label>
+            <input type="text" inputmode="decimal" placeholder="0" value="${commodityPhysicalStock[it.item_id] || ''}"
+              oninput="commodityPhysicalStock[${it.item_id}] = this.value"
+              class="num-box" style="border-color:#059669; font-size:22px; height:52px;" />
+          </div>
+        </div>`;
       box.appendChild(card);
     });
-
-    updateCommodityStockPreview();
-  }
-
-  function updateCommodityStockPreview() {
-    const previewEl = document.getElementById('commodityTotalPreview');
-    if (!previewEl) return;
-    let html = '<h3 style="margin:0 0 8px; color:#065f46;">ആകെ സ്റ്റോക്ക് ചുരുക്കം (Total Commodity Stock)</h3>';
-    items.filter(i => i.track_stock).forEach(it => {
-      let totalOpen = 0, totalLorry = 0, totalClosing = 0;
-      schemes.forEach(s => {
-        const key = `${s.scheme_id}_${it.item_id}`;
-        totalOpen += schemeOpeningMap[key] || 0;
-        totalLorry += todayLorryMap[key] || 0;
-        totalClosing += cleanNum(schemePhysicalStock[key]);
-      });
-      html += `
-        <div class="row-between" style="font-size:14px; padding:4px 0; border-bottom:1px solid #a7f3d0;">
-          <b>${it.name_ml || it.name_en}</b>
-          <span>രാവിലെ: <b>${totalOpen}</b> ${totalLorry > 0 ? `| ലോറി: <b>+${totalLorry}</b>` : ''} | ബാക്കി: <b>${totalClosing} ${it.unit}</b></span>
-        </div>`;
-    });
-    previewEl.innerHTML = html;
   }
 
   function recalcTotals() {
@@ -1171,6 +1171,9 @@
     document.getElementById('sumKstore').textContent = '₹' + kstoreTotal.toFixed(2);
     document.getElementById('sumOther').textContent = '₹' + otherTotal.toFixed(2);
     document.getElementById('sumGrand').textContent = '₹' + grand.toFixed(2);
+    if (document.getElementById('expectedCashDisplay')) {
+      document.getElementById('expectedCashDisplay').textContent = '₹' + expectedCash.toFixed(2);
+    }
 
     const vBox = document.getElementById('varianceBox');
     const isOk = Math.abs(variance) < 0.01;
@@ -1258,25 +1261,59 @@
       if (validIncomes.length) await db.from('other_income_entries').insert(validIncomes);
 
       const stockRows = [];
-      const extraAssigned = {};
-      schemes.forEach(s => {
-        getItemsForScheme(s.scheme_id).filter(i => i.track_stock).forEach(it => {
-          const key = `${s.scheme_id}_${it.item_id}`;
-          const extraForItem = !extraAssigned[it.item_id] ? (extraSoldByItem[it.item_id] || 0) : 0;
-          if (extraForItem > 0) extraAssigned[it.item_id] = true;
+      items.filter(i => i.track_stock).forEach(it => {
+        const linkedSchemes = schemes.filter(s => getItemsForScheme(s.scheme_id).some(x => x.item_id === it.item_id));
+        const physTotal = cleanNum(commodityPhysicalStock[it.item_id]);
+        const extraQty = extraSoldByItem[it.item_id] || 0;
 
+        if (!linkedSchemes.length) {
           stockRows.push({
             closing_id: closingId,
-            scheme_id: s.scheme_id,
+            scheme_id: null,
             item_id: it.item_id,
-            opening_stock: schemeOpeningMap[key] || 0,
-            inward_stock: todayLorryMap[key] || 0,
-            ration_qty_sold: cleanNum(schemeQty[key]),
-            extra_qty_sold: extraForItem,
-            physical_closing: cleanNum(schemePhysicalStock[key])
+            opening_stock: commodityOpeningMap[it.item_id] || 0,
+            inward_stock: todayCommodityLorryMap[it.item_id] || 0,
+            ration_qty_sold: 0,
+            extra_qty_sold: extraQty,
+            physical_closing: physTotal
+          });
+          return;
+        }
+
+        let totalExpected = 0;
+        const schCalc = linkedSchemes.map((s, idx) => {
+          const key = `${s.scheme_id}_${it.item_id}`;
+          const open = schemeOpeningMap[key] || 0;
+          const lorry = todaySchemeLorryMap[key] || 0;
+          const sold = cleanNum(schemeQty[key]);
+          const ex = idx === 0 ? extraQty : 0;
+          const exp = Math.max(0, open + lorry - sold - ex);
+          totalExpected += exp;
+          return { scheme_id: s.scheme_id, open, lorry, sold, ex, exp };
+        });
+
+        let remainingPhys = physTotal;
+        schCalc.forEach((sc, idx) => {
+          let schPhys = 0;
+          if (idx === schCalc.length - 1) {
+            schPhys = remainingPhys;
+          } else if (totalExpected > 0) {
+            schPhys = Math.min(remainingPhys, sc.exp);
+            remainingPhys -= schPhys;
+          }
+          stockRows.push({
+            closing_id: closingId,
+            scheme_id: sc.scheme_id,
+            item_id: it.item_id,
+            opening_stock: sc.open,
+            inward_stock: sc.lorry,
+            ration_qty_sold: sc.sold,
+            extra_qty_sold: sc.ex,
+            physical_closing: schPhys
           });
         });
       });
+
       if (stockRows.length) await db.from('daily_stock_reconciliation').insert(stockRows);
 
       alert('ഇന്നത്തെ കണക്ക് വിജയകരമായി സേവ് ചെയ്തു! (Daily Closing Saved)');
@@ -1288,7 +1325,6 @@
     }
   }
 
-  // ADMIN FUNCTIONS: Date-to-Date & Monthly Sales/Cash + Scheme/Commodity Breakdown
   function setAdminTab(n) {
     for (let i = 1; i <= 3; i++) {
       document.getElementById('adminStep' + i).classList.toggle('hidden', i !== n);
@@ -1296,8 +1332,21 @@
     }
   }
 
+  function setSingleDayFromDate() {
+    const picked = document.getElementById('repFromDate').value;
+    if (picked) {
+      document.getElementById('repToDate').value = picked;
+    }
+  }
+
+  async function viewSingleSelectedDate() {
+    const picked = document.getElementById('repFromDate').value || yesterdayStr();
+    document.getElementById('repToDate').value = picked;
+    await loadOwnerRangeReport();
+  }
+
   async function applyQuickFilter(mode) {
-    ['flt_today', 'flt_month', 'flt_lastmonth', 'flt_all'].forEach(id => {
+    ['flt_today', 'flt_yesterday', 'flt_month', 'flt_lastmonth'].forEach(id => {
       document.getElementById(id).classList.remove('active');
     });
     const now = new Date();
@@ -1305,6 +1354,10 @@
 
     if (mode === 'TODAY') {
       document.getElementById('flt_today').classList.add('active');
+    } else if (mode === 'YESTERDAY') {
+      document.getElementById('flt_yesterday').classList.add('active');
+      from = yesterdayStr();
+      to = yesterdayStr();
     } else if (mode === 'THIS_MONTH') {
       document.getElementById('flt_month').classList.add('active');
       from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
@@ -1312,11 +1365,6 @@
       document.getElementById('flt_lastmonth').classList.add('active');
       from = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().slice(0, 10);
       to = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().slice(0, 10);
-    } else {
-      document.getElementById('flt_all').classList.add('active');
-      const past = new Date();
-      past.setDate(now.getDate() - 30);
-      from = past.toISOString().slice(0, 10);
     }
 
     document.getElementById('repFromDate').value = from;
@@ -1326,7 +1374,7 @@
 
   async function loadOwnerRangeReport() {
     const fromDate = document.getElementById('repFromDate').value || todayStr();
-    const toDate = document.getElementById('repToDate').value || todayStr();
+    const toDate = document.getElementById('repToDate').value || fromDate;
 
     const { data: closings } = await db
       .from('daily_closings')
@@ -1347,7 +1395,6 @@
       saleLines = lines || [];
     }
 
-    // 1. Period Aggregated Sales & Cash Summary
     let totRation = 0, totExtra = 0, totKstore = 0, totOther = 0, totGrand = 0;
     let totCash = 0, totUpi = 0, totExp = 0, totVar = 0;
     rows.forEach(c => {
@@ -1362,26 +1409,28 @@
       totVar += Number(c.cash_variance) || 0;
     });
 
+    const isSingleDay = fromDate === toDate;
+    const periodTitle = isSingleDay ? `Calculation for ${fromDate}` : `Calculation (${rows.length} Days)`;
+
     const sumBox = document.getElementById('periodSummaryBox');
     sumBox.innerHTML = `
       <div class="card summary-box">
         <div class="row-between" style="margin-bottom:8px;">
-          <h3 style="margin:0; color:#065f46;">Sales & Cash Summary (${rows.length} Days)</h3>
-          <span class="badge badge-green">${fromDate} → ${toDate}</span>
+          <h3 style="margin:0; color:#065f46;">${periodTitle}</h3>
+          <span class="badge badge-green">${isSingleDay ? fromDate : `${fromDate} → ${toDate}`}</span>
         </div>
         <div class="kpi-grid">
           <div class="kpi-box"><div class="lbl">Grand Sales</div><div class="val">₹${totGrand.toFixed(2)}</div></div>
-          <div class="kpi-box"><div class="lbl">Cash + UPI</div><div class="val">₹${(totCash + totUpi).toFixed(2)}</div></div>
+          <div class="kpi-box"><div class="lbl">Expected Cash</div><div class="val">₹${(totGrand - totUpi - totExp).toFixed(2)}</div></div>
           <div class="kpi-box"><div class="lbl">Cash in Drawer</div><div class="val">₹${totCash.toFixed(2)}</div></div>
           <div class="kpi-box"><div class="lbl">GPay / UPI</div><div class="val">₹${totUpi.toFixed(2)}</div></div>
         </div>
         <div style="font-size:13px; color:#065f46; line-height:1.6;">
           Ration: <b>₹${totRation.toFixed(2)}</b> • Extra Sale: <b>₹${totExtra.toFixed(2)}</b> • K-Store: <b>₹${totKstore.toFixed(2)}</b> • Chaaku/Other: <b>₹${totOther.toFixed(2)}</b><br/>
-          Expenses: <b>₹${totExp.toFixed(2)}</b> • Net Cash Diff: <b style="color:${Math.abs(totVar) < 0.01 ? '#065f46' : '#dc2626'};">₹${totVar.toFixed(2)}</b>
+          Expenses: <b>₹${totExp.toFixed(2)}</b> • Cash Diff: <b style="color:${Math.abs(totVar) < 0.01 ? '#065f46' : '#dc2626'};">₹${totVar.toFixed(2)}</b>
         </div>
       </div>`;
 
-    // 2. Commodity-Only Wise Sales & Quantity (Across all schemes + extra sales)
     const commMap = {};
     saleLines.forEach(l => {
       const id = l.item_id;
@@ -1400,10 +1449,10 @@
     });
 
     const commBox = document.getElementById('periodCommodityBreakdown');
-    let commHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#065f46;">Commodity-Only Wise Sales (${fromDate} → ${toDate})</h3>`;
+    let commHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#065f46;">Commodity-Only Wise Sales</h3>`;
     const commKeys = Object.keys(commMap);
     if (!commKeys.length) {
-      commHtml += '<p class="muted">No commodity sales in this date range.</p>';
+      commHtml += '<p class="muted">No sales recorded for this date selection.</p>';
     } else {
       commKeys.forEach(k => {
         const c = commMap[k];
@@ -1424,7 +1473,6 @@
     commHtml += '</div>';
     commBox.innerHTML = commHtml;
 
-    // 3. Scheme Wise + Commodity Wise Sales Breakdown
     const schCommMap = {};
     saleLines.forEach(l => {
       const sLabel = l.sale_type === 'EXTRA_SALE' ? 'EXTRA SALE' : (l.schemes?.scheme_code || 'OTHER');
@@ -1443,10 +1491,10 @@
     });
 
     const scBox = document.getElementById('periodSchemeCommodityBreakdown');
-    let scHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#1e3a8a;">Scheme + Commodity Wise Sales (${fromDate} → ${toDate})</h3>`;
+    let scHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#1e3a8a;">Scheme + Commodity Wise Sales</h3>`;
     const scKeys = Object.keys(schCommMap);
     if (!scKeys.length) {
-      scHtml += '<p class="muted">No scheme-wise sales in this date range.</p>';
+      scHtml += '<p class="muted">No scheme-wise sales recorded for this date selection.</p>';
     } else {
       scKeys.forEach(k => {
         const sc = schCommMap[k];
@@ -1465,7 +1513,6 @@
     scHtml += '</div>';
     scBox.innerHTML = scHtml;
 
-    // 4. Individual Daily Closing Cards in Selected Date Range
     const dailyBox = document.getElementById('periodDailyCards');
     dailyBox.innerHTML = '';
     rows.forEach(c => {
@@ -1505,7 +1552,6 @@
       db.from('daily_stock_reconciliation').select('*, schemes(scheme_code, card_color), items(name_en, name_ml, unit), daily_closings(closing_date)').order('stock_id', { ascending: false }).limit(50)
     ]);
 
-    // TAB 2: Stock Difference
     const step2 = document.getElementById('adminStep2');
     step2.innerHTML = '';
 
@@ -1513,21 +1559,31 @@
     commCard.className = 'card';
     commCard.innerHTML = `
       <h3 style="margin:0 0 4px; color:#065f46;">1. Each Commodity Only — Stock Difference</h3>
-      <p class="muted" style="margin:0 0 10px;">Total physical vs expected stock combined across all schemes</p>`;
+      <p class="muted" style="margin:0 0 10px;">Highlights LESS (shortage) or GREATER (excess) physical stock vs expected</p>`;
     if (!(commRes.data || []).length) {
       commCard.innerHTML += '<p class="muted">No stock records yet.</p>';
     }
     (commRes.data || []).forEach(c => {
       const v = Number(c.total_stock_variance);
       const ok = Math.abs(v) < 0.01;
+      const isLess = v < -0.009;
+      const isGreater = v > 0.009;
+      const highlightLabel = ok
+        ? 'BALANCED'
+        : (isLess ? `LESS / SHORT (${v.toFixed(2)} ${c.unit})` : `GREATER / EXCESS (+${v.toFixed(2)} ${c.unit})`);
+      const cardBg = ok ? '#f8fafc' : (isLess ? '#fef2f2' : '#fffbeb');
+      const cardBorder = ok ? '1px solid #e2e8f0' : (isLess ? '2px solid #dc2626' : '2px solid #d97706');
+      const pillClass = ok ? 'badge-green' : (isLess ? 'badge-red' : 'badge-amber');
+
       commCard.innerHTML += `
-        <div class="item-row" style="background:${ok ? '#f8fafc' : '#fef2f2'}; padding:10px; border-radius:10px; margin-bottom:8px;">
+        <div class="item-row" style="background:${cardBg}; border:${cardBorder}; padding:10px; border-radius:10px; margin-bottom:8px;">
           <div class="row-between" style="margin-bottom:4px;">
             <b style="font-size:16px;">${c.name_ml || c.name_en} (${c.name_en})</b>
-            <span class="diff-pill ${ok ? 'badge-green' : 'badge-red'}">
+            <span class="diff-pill ${pillClass}">
               Diff: ${v > 0 ? '+' : ''}${v.toFixed(2)} ${c.unit}
             </span>
           </div>
+          ${!ok ? `<div style="font-size:12px; font-weight:800; color:${isLess ? '#991b1b' : '#92400e'}; margin-bottom:4px;">${highlightLabel}</div>` : ''}
           <div class="muted">
             Date: <b>${c.closing_date}</b> • Open: ${c.total_opening_stock} ${c.total_lorry_inward > 0 ? `+ Lorry ${c.total_lorry_inward}` : ''} − Sold ${Number(c.total_ration_sold) + Number(c.total_extra_sold)}
           </div>
@@ -1541,8 +1597,8 @@
     const stCard = document.createElement('div');
     stCard.className = 'card';
     stCard.innerHTML = `
-      <h3 style="margin:0 0 4px; color:#1e3a8a;">2. Scheme + Commodity — Stock Difference</h3>
-      <p class="muted" style="margin:0 0 10px;">Individual card scheme stock balance vs physical closing</p>`;
+      <h3 style="margin:0 0 4px; color:#1e3a8a;">2. Scheme + Commodity — Balance</h3>
+      <p class="muted" style="margin:0 0 10px;">Auto-calculated scheme allotment balance (Open + Lorry − Ration Sold)</p>`;
     if (!(stRes.data || []).length) {
       stCard.innerHTML += '<p class="muted">No scheme stock records yet.</p>';
     }
@@ -1554,20 +1610,16 @@
           <div class="row-between" style="margin-bottom:4px;">
             <b style="font-size:15px;">[${s.schemes?.scheme_code || ''}] ${s.items?.name_ml || s.items?.name_en} (${s.items?.name_en})</b>
             <span class="diff-pill ${ok ? 'badge-green' : 'badge-red'}">
-              Diff: ${v > 0 ? '+' : ''}${v.toFixed(2)} ${s.items?.unit}
+              Bal: ${Number(s.expected_closing).toFixed(2)} ${s.items?.unit}
             </span>
           </div>
           <div class="muted">
             Date: <b>${s.daily_closings?.closing_date}</b> • Open: ${s.opening_stock} ${s.inward_stock > 0 ? `+ Lorry ${s.inward_stock}` : ''} − Sold ${s.ration_qty_sold}
           </div>
-          <div style="font-size:14px; margin-top:2px;">
-            Expected: <b>${s.expected_closing} ${s.items?.unit}</b> | Physical Count: <b>${s.physical_closing} ${s.items?.unit}</b>
-          </div>
         </div>`;
     });
     step2.appendChild(stCard);
 
-    // TAB 3: Manage Items (Dad-Only Remove)
     const step3 = document.getElementById('adminStep3');
     step3.innerHTML = `<div style="padding:12px 12px 0;"><button class="btn btn-dark btn-block" onclick="openAddItemModal()">+ Add New Commodity / K-Store Item</button></div>`;
     const listCard = document.createElement('div');
