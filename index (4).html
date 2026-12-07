@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#065f46" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ARD 211" />
+  <title>ARD 211 Ration Shop</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"ARD 211 Ration Shop","short_name":"ARD 211","display":"standalone","background_color":"#f1f5f9","theme_color":"#065f46"}' />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+    .container { max-width: 540px; margin: 0 auto; padding-bottom: 95px; }
+    .header {
+      background: #065f46;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header.admin-hdr { background: #0f172a; }
+    .header.rate-hdr { background: #b45309; }
+    .header.lorry-hdr { background: #5b21b6; }
+    .header h1 { margin: 0; font-size: 18px; }
+    .header p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
+    .btn {
+      display: inline-block;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-block { width: 100%; display: block; }
+    .btn-primary { background: #047857; color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-blue { background: #1d4ed8; color: #fff; }
+    .btn-purple { background: #6d28d9; color: #fff; }
+    .btn-orange { background: #d97706; color: #fff; }
+    .btn-amber { background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-light { background: #e2e8f0; color: #1e293b; }
+    .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 8px; }
+    .btn-del-row {
+      background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;
+      border-radius: 10px; width: 42px; height: 48px; font-size: 18px; font-weight: 800;
+      cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card-yellow { border-left: 8px solid #eab308; }
+    .card-pink { border-left: 8px solid #ec4899; }
+    .card-blue { border-left: 8px solid #2563eb; }
+    .card-white { border-left: 8px solid #94a3b8; }
+    .card-green { border-left: 8px solid #059669; }
+    .card-red { border-left: 8px solid #dc2626; }
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #cbd5e1;
+      position: sticky;
+      top: 60px;
+      z-index: 15;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 4px;
+      border: none;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      border-bottom: 4px solid transparent;
+      cursor: pointer;
+      line-height: 1.25;
+    }
+    .tab-btn.active { color: #065f46; border-bottom-color: #065f46; }
+    .admin-tab.active { color: #0f172a; border-bottom-color: #0f172a; }
+    input[type="text"], input[type="date"], input[type="month"], select {
+      width: 100%;
+      height: 48px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      background: #fff;
+      color: #0f172a;
+    }
+    input.num-box {
+      width: 100%;
+      height: 48px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0 10px;
+      font-size: 20px;
+      font-weight: 800;
+      background: #fff;
+      color: #0f172a;
+      text-align: right;
+      -moz-appearance: textfield;
+    }
+    input.num-box::-webkit-outer-spin-button,
+    input.num-box::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input:focus, select:focus { outline: none; border-color: #047857; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item-row { padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+    .item-row:last-child { border-bottom: none; }
+    .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 14px 0; }
+    .pin-dot {
+      width: 48px; height: 48px; border: 2px solid #64748b; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700;
+    }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .key-btn {
+      height: 56px; font-size: 20px; font-weight: 700; border-radius: 12px;
+      border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer;
+    }
+    .key-btn.ok { background: #047857; color: #fff; border-color: #047857; }
+    .key-btn.clr { background: #fef3c7; color: #92400e; }
+    .user-btn {
+      width: 100%; padding: 16px; margin-bottom: 10px; border-radius: 12px;
+      border: 2px solid #cbd5e1; background: #fff; text-align: left;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .user-btn.selected { border-color: #047857; background: #ecfdf5; }
+    .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-purple { background: #ede9fe; color: #5b21b6; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-box {
+      background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 420px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .hidden { display: none !important; }
+    .muted { color: #64748b; font-size: 13px; }
+    .summary-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 14px; }
+    .alert-box { padding: 14px; border-radius: 12px; text-align: center; font-weight: 700; font-size: 18px; }
+    .diff-pill { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 8px; display: inline-block; }
+    .scheme-check {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; margin-bottom: 6px;
+    }
+    .scheme-check input[type="checkbox"] {
+      width: 22px; height: 22px; accent-color: #047857;
+    }
+    .sticky-save-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      padding: 10px 16px; border-top: 1px solid #cbd5e1; z-index: 30;
+    }
+    .filter-pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill-btn {
+      padding: 7px 12px; border-radius: 20px; border: 1px solid #cbd5e1;
+      background: #f8fafc; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .pill-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .kpi-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
+    .kpi-box .lbl { font-size: 12px; color: #64748b; font-weight: 700; }
+    .kpi-box .val { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- SCREEN 1: PIN LOGIN -->
+  <div id="loginScreen" class="container" style="padding-top: 20px;">
+    <div class="card">
+      <h1 style="text-align:center; color:#065f46; margin:0;">ARD 211 Ration Shop</h1>
+      <p style="text-align:center; color:#475569; margin:4px 0 18px;">റേഷൻ കട • പേര് തിരഞ്ഞെടുക്കുക</p>
+
+      <div id="userList">പേരുകൾ ലോഡ് ചെയ്യുന്നു... (Loading...)</div>
+
+      <div id="pinSection" class="hidden" style="border-top: 1px solid #e2e8f0; padding-top: 14px; margin-top: 10px;">
+        <p id="pinPrompt" style="text-align:center; font-weight:700; margin:0;">4 അക്ക പിൻ നൽകുക (Enter 4-Digit PIN)</p>
+        <div class="pin-dots">
+          <div class="pin-dot" id="dot0"></div>
+          <div class="pin-dot" id="dot1"></div>
+          <div class="pin-dot" id="dot2"></div>
+          <div class="pin-dot" id="dot3"></div>
+        </div>
+        <p id="loginError" style="color:#dc2626; text-align:center; font-weight:700; margin:6px 0;"></p>
+        <div class="keypad">
+          <button class="key-btn" onclick="pressKey('1')">1</button>
+          <button class="key-btn" onclick="pressKey('2')">2</button>
+          <button class="key-btn" onclick="pressKey('3')">3</button>
+          <button class="key-btn" onclick="pressKey('4')">4</button>
+          <button class="key-btn" onclick="pressKey('5')">5</button>
+          <button class="key-btn" onclick="pressKey('6')">6</button>
+          <button class="key-btn" onclick="pressKey('7')">7</button>
+          <button class="key-btn" onclick="pressKey('8')">8</button>
+          <button class="key-btn" onclick="pressKey('9')">9</button>
+          <button class="key-btn clr" onclick="pressKey('CLR')">മായ്ക്കുക<br/><span style="font-size:12px;">Clear</span></button>
+          <button class="key-btn" onclick="pressKey('0')">0</button>
+          <button class="key-btn ok" onclick="pressKey('OK')">ശരി<br/><span style="font-size:12px;">OK</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: STAFF DAILY CLOSING -->
+  <div id="staffScreen" class="container hidden">
+    <div class="header">
+      <div>
+        <h1>ARD 211 • ഇന്നത്തെ കണക്ക്</h1>
+        <p id="staffSubtitle">Staff</p>
+      </div>
+      <button class="btn btn-sm" style="background:#064e3b; color:#fff;" onclick="logout()">പുറത്തേക്ക്<br/><span style="font-size:11px;">Exit</span></button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="stTab1" onclick="setStaffTab(1)">1. റേഷൻ<br/>Ration</button>
+      <button class="tab-btn" id="stTab2" onclick="setStaffTab(2)">2. അധികം/K-Store<br/>Extra & Chaaku</button>
+      <button class="tab-btn" id="stTab3" onclick="setStaffTab(3)">3. സ്റ്റോക്ക്<br/>Stock</button>
+      <button class="tab-btn" id="stTab4" onclick="setStaffTab(4)">4. പണം/UPI<br/>Cash Tally</button>
+    </div>
+
+    <div style="padding: 12px 12px 0;" class="grid-3">
+      <button class="btn btn-blue" style="padding:10px 6px; font-size:13px;" onclick="openAddItemModal()">+ പുതിയ ഇനം<br/>(New Item)</button>
+      <button class="btn btn-orange" style="padding:10px 6px; font-size:13px;" onclick="openRateWindow()">₹ നിരക്ക്<br/>(Edit Rates)</button>
+      <button class="btn btn-purple" style="padding:10px 6px; font-size:13px;" onclick="openLorryWindow()">+ ലോറി<br/>(Lorry Stock)</button>
+    </div>
+
+    <!-- Step 1: Scheme Ration Sales -->
+    <div id="staffStep1"></div>
+
+    <!-- Step 2: Extra Sales, K-Store, Chaaku Sale (With Delete Row Buttons!) -->
+    <div id="staffStep2" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 4px;">അധിക വിൽപ്പന (Extra Commodity Sale)</h3>
+        <p class="muted" style="margin:0 0 12px;">അധികമായി വിറ്റ സാധനങ്ങൾ (സ്റ്റോക്കിൽ നിന്ന് തനിയെ കുറയും)</p>
+        <div id="extraRows"></div>
+        <button class="btn btn-light btn-sm" onclick="addExtraRow()">+ ഒരു വരി കൂടി ചേർക്കുക (Add Row)</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;">കെ-സ്റ്റോർ കളക്ഷൻ (K-Store ₹)</h3>
+        <input type="text" inputmode="decimal" id="kstoreInput" placeholder="0" oninput="recalcTotals()" class="num-box" style="font-size:22px; height:54px;" />
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;">ചാക്ക് വിൽപ്പന / മറ്റ് വരവ് (Chaaku & Other Cash)</h3>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button class="btn btn-amber btn-sm" onclick="addIncomeRow('ചാക്ക് വിൽപ്പന (Chaaku Sale)')">+ ചാക്ക് വിൽപ്പന (Chaaku)</button>
+          <button class="btn btn-light btn-sm" onclick="addIncomeRow('മറ്റ് വരവ് (Other Cash)')">+ മറ്റ് വരവ് (Other)</button>
+        </div>
+        <div id="incomeRows"></div>
+      </div>
+
+      <div style="padding: 0 12px;">
+        <button class="btn btn-primary btn-block" onclick="setStaffTab(3)">അടുത്തത്: ബാക്കി സ്റ്റോക്ക് (Next: Stock) →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Clean Closing Stock Count -->
+    <div id="staffStep3" class="hidden">
+      <div class="card summary-box" id="commodityTotalPreview"></div>
+      <div id="stockCards"></div>
+      <div style="padding: 0 12px;">
+        <button class="btn btn-primary btn-block" onclick="setStaffTab(4)">അടുത്തത്: പണം & UPI (Next: Cash) →</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Cash & UPI Tally -->
+    <div id="staffStep4" class="hidden">
+      <div class="card summary-box">
+        <div class="row-between" style="margin-bottom:6px;"><span>റേഷൻ വിൽപ്പന (Ration Sales):</span><b id="sumRation">₹0.00</b></div>
+        <div class="row-between" style="margin-bottom:6px;"><span>അധിക വിൽപ്പന (Extra Sales):</span><b id="sumExtra">₹0.00</b></div>
+        <div class="row-between" style="margin-bottom:6px;"><span>കെ-സ്റ്റോർ (K-Store):</span><b id="sumKstore">₹0.00</b></div>
+        <div class="row-between" style="margin-bottom:8px;"><span>ചാക്ക് / മറ്റ് വരവ് (Chaaku/Other):</span><b id="sumOther">₹0.00</b></div>
+        <div class="row-between" style="border-top:1px solid #6ee7b7; padding-top:8px; font-size:18px; color:#065f46;">
+          <b>ആകെ തുക (Grand Total):</b><b id="sumGrand">₹0.00</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="margin-bottom:12px;">
+          <label style="font-weight:700; display:block; margin-bottom:4px;">മേശയിലുള്ള പണം (Cash in Drawer ₹)</label>
+          <input type="text" inputmode="decimal" id="cashInput" placeholder="0" oninput="recalcTotals()" class="num-box" style="font-size:22px; height:54px;" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-weight:700; display:block; margin-bottom:4px;">ഗൂഗിൾ പേ / UPI ആകെ (GPay / UPI ₹)</label>
+          <input type="text" inputmode="decimal" id="upiInput" placeholder="0" oninput="recalcTotals()" class="num-box" style="font-size:22px; height:54px;" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-weight:700; display:block; margin-bottom:4px;">കടയിലെ ചെലവ് (Counter Expenses ₹)</label>
+          <input type="text" inputmode="decimal" id="expenseInput" placeholder="0" oninput="recalcTotals()" class="num-box" />
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">ചെലവ് വിവരം (ചായ, കയറ്റിറക്ക്...)</label>
+          <input type="text" id="expenseNoteInput" placeholder="ചെലവ് എഴുതുക (Optional)" style="font-size:16px;" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="varianceBox" class="alert-box badge-green">
+          വ്യത്യാസം (Cash Difference): ₹0.00
+          <div style="font-size:13px; font-weight:400; margin-top:4px;">കൃത്യം (Balanced)</div>
+        </div>
+      </div>
+
+      <div style="padding: 0 12px;">
+        <button id="submitBtn" class="btn btn-primary btn-block" style="padding:16px; font-size:18px;" onclick="submitClosing()">
+          കണക്ക് സമർപ്പിക്കുക (Submit Closing)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: DEDICATED RATE EDIT WINDOW -->
+  <div id="rateScreen" class="container hidden">
+    <div class="header rate-hdr">
+      <div>
+        <h1>നിരക്ക് മാറ്റുക (Edit Rates)</h1>
+        <p>വില മാറ്റി താഴെ സേവ് അമർത്തുക</p>
+      </div>
+      <button class="btn btn-sm" style="background:#78350f; color:#fff;" onclick="closeRateWindow()">← തിരികെ</button>
+    </div>
+    <div id="rateSchemeCards"></div>
+    <div class="sticky-save-bar">
+      <div style="max-width:540px; margin:0 auto;">
+        <button id="saveAllRatesBtn" class="btn btn-primary btn-block" style="padding:14px; font-size:17px;" onclick="saveAllEditedRates()">
+          എല്ലാ മാറ്റങ്ങളും സേവ് ചെയ്യുക (Save All Rates)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: DEDICATED LORRY STOCK INWARD WINDOW -->
+  <div id="lorryScreen" class="container hidden">
+    <div class="header lorry-hdr">
+      <div>
+        <h1>ലോറി സ്റ്റോക്ക് (Lorry Stock)</h1>
+        <p>മാസത്തിൽ വരുന്ന സ്റ്റോക്ക് ചേർക്കുക</p>
+      </div>
+      <button class="btn btn-sm" style="background:#3b0764; color:#fff;" onclick="closeLorryWindow()">← തിരികെ</button>
+    </div>
+
+    <div class="card">
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div>
+          <label class="muted" style="font-weight:700;">തീയതി (Date - Optional)</label>
+          <input type="date" id="lorryDateInput" style="font-size:15px;" />
+        </div>
+        <div>
+          <label class="muted" style="font-weight:700;">ചലാൻ / ലോറി നമ്പർ (Optional)</label>
+          <input type="text" id="lorryChallanInput" placeholder="നിർബന്ധമില്ല" style="font-size:15px;" />
+        </div>
+      </div>
+      <p class="muted" style="margin:0;">ഓരോ കാർഡ് വിഭാഗത്തിലും വന്ന അളവ് താഴെ നൽകുക.</p>
+    </div>
+
+    <div id="lorrySchemeCards"></div>
+
+    <div style="padding: 0 12px 16px;">
+      <button id="saveLorryBtn" class="btn btn-purple btn-block" style="padding:16px; font-size:18px;" onclick="saveLorryStock()">
+        ലോറി സ്റ്റോക്ക് സേവ് ചെയ്യുക (Save Lorry Stock)
+      </button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px;">മുൻപ് വന്ന ലോറി ലിസ്റ്റ് (Recent Lorry Deliveries)</h3>
+      <div id="lorryHistoryList">Loading...</div>
+    </div>
+  </div>
+
+  <!-- SCREEN 5: DAD'S ADMIN DASHBOARD (With Date-Range & Monthly Sales/Cash Reports) -->
+  <div id="adminScreen" class="container hidden">
+    <div class="header admin-hdr">
+      <div>
+        <h1>ARD 211 • Owner Panel</h1>
+        <p id="adminSubtitle">Shop Owner</p>
+      </div>
+      <button class="btn btn-sm" style="background:#334155; color:#fff;" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn admin-tab active" id="adTab1" onclick="setAdminTab(1)">Date/Month<br/>Sales & Cash</button>
+      <button class="tab-btn admin-tab" id="adTab2" onclick="setAdminTab(2)">Stock Diff<br/>സ്റ്റോക്ക് വ്യത്യാസം</button>
+      <button class="tab-btn admin-tab" id="adTab3" onclick="setAdminTab(3)">Items & Rates<br/>ഇനങ്ങൾ</button>
+    </div>
+
+    <div style="padding: 12px 12px 0;" class="grid-2">
+      <button class="btn btn-purple" onclick="openLorryWindow()">+ Lorry Stock & List</button>
+      <button class="btn btn-orange" onclick="openRateWindow()">₹ Edit Scheme Rates</button>
+    </div>
+
+    <!-- ADMIN TAB 1: Date-to-Date & Monthly Sales + Cash + Scheme/Commodity Breakdown -->
+    <div id="adminStep1">
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Sales & Cash Filter (Date / Month)</h3>
+        <div class="filter-pill-row">
+          <button class="pill-btn active" id="flt_today" onclick="applyQuickFilter('TODAY')">Today</button>
+          <button class="pill-btn" id="flt_month" onclick="applyQuickFilter('THIS_MONTH')">This Month</button>
+          <button class="pill-btn" id="flt_lastmonth" onclick="applyQuickFilter('LAST_MONTH')">Last Month</button>
+          <button class="pill-btn" id="flt_all" onclick="applyQuickFilter('ALL')">Last 30 Days</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div>
+            <label class="muted" style="font-weight:700;">From Date</label>
+            <input type="date" id="repFromDate" style="font-size:15px;" />
+          </div>
+          <div>
+            <label class="muted" style="font-weight:700;">To Date</label>
+            <input type="date" id="repToDate" style="font-size:15px;" />
+          </div>
+        </div>
+        <button class="btn btn-dark btn-block" onclick="loadOwnerRangeReport()">Search Date Range / കണക്ക് കാണുക</button>
+      </div>
+
+      <!-- Aggregated Cash & Sales Summary for Selected Period -->
+      <div id="periodSummaryBox"></div>
+
+      <!-- Commodity-Only Sales Breakdown for Selected Period -->
+      <div id="periodCommodityBreakdown"></div>
+
+      <!-- Scheme + Commodity Sales Breakdown for Selected Period -->
+      <div id="periodSchemeCommodityBreakdown"></div>
+
+      <!-- Daily Closing Cards in Selected Period -->
+      <div id="periodDailyCards"></div>
+    </div>
+
+    <div id="adminStep2" class="hidden"></div>
+    <div id="adminStep3" class="hidden"></div>
+  </div>
+
+  <!-- ADD NEW ITEM MODAL -->
+  <div id="addItemModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <h3 style="margin:0 0 12px;">പുതിയ ഇനം ചേർക്കുക (Add New Item)</h3>
+      <div style="margin-bottom:10px;">
+        <input type="text" id="newItemEn" placeholder="ഇംഗ്ലീഷ് പേര് (English Name) *" style="font-size:16px;" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <input type="text" id="newItemMl" placeholder="മലയാളം പേര് (Malayalam Name)" style="font-size:16px;" />
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <select id="newItemUnit">
+          <option value="KG">അളവ്: കിലോ (KG)</option>
+          <option value="LITRE">അളവ്: ലിറ്റർ (LITRE)</option>
+          <option value="PACKET">അളവ്: പാക്കറ്റ് (PACKET)</option>
+        </select>
+        <select id="newItemCat" onchange="toggleNewItemSchemes()">
+          <option value="RATION">റേഷൻ ഇനം (Ration)</option>
+          <option value="KSTORE">കെ-സ്റ്റോർ (K-Store)</option>
+        </select>
+      </div>
+
+      <div id="newItemSchemesBox" style="margin-bottom:12px;">
+        <label style="font-weight:700; font-size:14px; display:block; margin-bottom:6px;">
+          കാർഡ് വിഭാഗവും വിലയും തിരഞ്ഞെടുക്കുക (Schemes & Rate ₹):
+        </label>
+        <div id="newItemSchemeCheckboxes"></div>
+      </div>
+
+      <div class="grid-2">
+        <button class="btn btn-light" onclick="closeAddItemModal()">വേണ്ട (Cancel)</button>
+        <button class="btn btn-primary" onclick="saveNewItem()">സേവ് (Save)</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const SUPABASE_URL = 'https://eucgcwcvmtnitojofpit.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_ADt1BkwEwYTlgtkSdRYDgQ_ooEp7UN4';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let currentUser = null;
+  let selectedUser = null;
+  let currentPin = '';
+  let schemes = [];
+  let items = [];
+  let rates = [];
+  let schemeOpeningMap = {};
+  let todayLorryMap = {};
+
+  let schemeQty = {};
+  let extraSales = [{ item_id: '', quantity: '', amount: '' }];
+  let otherIncomes = [{ income_type: 'ചാക്ക് വിൽപ്പന (Chaaku Sale)', amount: '' }];
+  let schemePhysicalStock = {};
+  let lorryEntryQty = {};
+  let editedRatesMap = {};
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function cleanNum(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    const n = parseFloat(String(v).replace(/[^0-9.-]/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  async function init() {
+    const saved = localStorage.getItem('ard211_user');
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      await routeUser();
+      return;
+    }
+    const { data, error } = await db.from('users').select('user_id, full_name, role').eq('is_active', true).order('user_id');
+    const listEl = document.getElementById('userList');
+    if (error) {
+      listEl.innerHTML = '<p style="color:red;">ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക (Connection error).</p>';
+      return;
+    }
+    listEl.innerHTML = '';
+    data.forEach(u => {
+      const btn = document.createElement('button');
+      btn.className = 'user-btn';
+      btn.id = 'ubtn_' + u.user_id;
+      btn.innerHTML = `
+        <span style="font-size:18px; font-weight:700;">${u.full_name}</span>
+        <span class="badge ${u.role === 'ADMIN' ? 'badge-amber' : 'badge-green'}">
+          ${u.role === 'ADMIN' ? 'ഉടമ (Owner)' : 'സ്റ്റാഫ് (Staff)'}
+        </span>`;
+      btn.onclick = () => selectUser(u);
+      listEl.appendChild(btn);
+    });
+  }
+
+  function selectUser(u) {
+    selectedUser = u;
+    currentPin = '';
+    updateDots();
+    document.getElementById('loginError').textContent = '';
+    document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('ubtn_' + u.user_id).classList.add('selected');
+    document.getElementById('pinPrompt').textContent = u.full_name + ' — 4 അക്ക പിൻ നൽകുക (Enter PIN)';
+    document.getElementById('pinSection').classList.remove('hidden');
+  }
+
+  function updateDots() {
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('dot' + i).textContent = currentPin[i] ? '●' : '';
+    }
+  }
+
+  async function pressKey(k) {
+    if (k === 'CLR') {
+      currentPin = '';
+      document.getElementById('loginError').textContent = '';
+      updateDots();
+      return;
+    }
+    if (k === 'OK') {
+      await verifyLogin();
+      return;
+    }
+    if (currentPin.length < 4) {
+      currentPin += k;
+      updateDots();
+      if (currentPin.length === 4) await verifyLogin();
+    }
+  }
+
+  async function verifyLogin() {
+    if (!selectedUser || currentPin.length < 4) return;
+    const { data, error } = await db.rpc('verify_user_pin', {
+      p_user_id: selectedUser.user_id,
+      p_pin: currentPin
+    });
+    if (error || !data || data.length === 0) {
+      document.getElementById('loginError').textContent = 'പിൻ തെറ്റാണ് (Wrong PIN)';
+      currentPin = '';
+      updateDots();
+      return;
+    }
+    currentUser = data[0];
+    localStorage.setItem('ard211_user', JSON.stringify(currentUser));
+    await routeUser();
+  }
+
+  function logout() {
+    localStorage.removeItem('ard211_user');
+    location.reload();
+  }
+
+  async function routeUser() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    await loadMasterData();
+    if (currentUser.role === 'ADMIN') {
+      document.getElementById('adminScreen').classList.remove('hidden');
+      document.getElementById('adminSubtitle').textContent = currentUser.full_name;
+      await renderAdmin();
+      await applyQuickFilter('THIS_MONTH');
+    } else {
+      document.getElementById('staffScreen').classList.remove('hidden');
+      document.getElementById('staffSubtitle').textContent = currentUser.full_name + ' • ' + todayStr();
+      renderStaff();
+    }
+  }
+
+  async function loadMasterData() {
+    const [sRes, iRes, rRes, stRes, lorryRes] = await Promise.all([
+      db.from('schemes').select('*').eq('is_active', true).order('scheme_id'),
+      db.from('items').select('*').eq('is_active', true).order('item_id'),
+      db.from('scheme_item_rates').select('*').eq('is_active', true),
+      db.from('daily_stock_reconciliation').select('scheme_id, item_id, physical_closing').order('stock_id', { ascending: false }).limit(120),
+      db.from('lorry_stock_inwards').select('scheme_id, item_id, quantity').eq('inward_date', todayStr())
+    ]);
+    schemes = sRes.data || [];
+    items = iRes.data || [];
+    rates = rRes.data || [];
+
+    schemeOpeningMap = {};
+    (stRes.data || []).forEach(r => {
+      const key = `${r.scheme_id || 0}_${r.item_id}`;
+      if (schemeOpeningMap[key] === undefined) schemeOpeningMap[key] = Number(r.physical_closing);
+    });
+
+    todayLorryMap = {};
+    (lorryRes.data || []).forEach(l => {
+      const key = `${l.scheme_id}_${l.item_id}`;
+      todayLorryMap[key] = (todayLorryMap[key] || 0) + Number(l.quantity);
+    });
+  }
+
+  function getRate(schemeId, itemId) {
+    const found = rates.find(r => r.scheme_id === schemeId && r.item_id === itemId);
+    return found ? Number(found.rate_per_unit) : 0;
+  }
+
+  function getItemsForScheme(schemeId) {
+    const linkedIds = rates.filter(r => r.scheme_id === schemeId).map(r => r.item_id);
+    return items.filter(it => linkedIds.includes(it.item_id));
+  }
+
+  function unitMl(u) {
+    if (u === 'KG') return 'കിലോ (KG)';
+    if (u === 'LITRE') return 'ലിറ്റർ (L)';
+    if (u === 'PACKET') return 'പാക്കറ്റ്';
+    return u;
+  }
+
+  // ADD NEW ITEM MODAL
+  function openAddItemModal() {
+    document.getElementById('newItemEn').value = '';
+    document.getElementById('newItemMl').value = '';
+    document.getElementById('newItemCat').value = 'RATION';
+    const box = document.getElementById('newItemSchemeCheckboxes');
+    box.innerHTML = '';
+    schemes.forEach(s => {
+      box.innerHTML += `
+        <div class="scheme-check">
+          <label style="display:flex; align-items:center; gap:8px; font-weight:700; flex:1;">
+            <input type="checkbox" id="newItemSch_${s.scheme_id}" checked />
+            <span>${s.scheme_code}</span>
+          </label>
+          <div style="width:110px;">
+            <input type="text" inputmode="decimal" id="newItemRate_${s.scheme_id}" placeholder="₹ വില (Rate)" class="num-box" style="height:40px; font-size:15px;" />
+          </div>
+        </div>`;
+    });
+    toggleNewItemSchemes();
+    document.getElementById('addItemModal').classList.remove('hidden');
+  }
+
+  function toggleNewItemSchemes() {
+    const isRation = document.getElementById('newItemCat').value === 'RATION';
+    document.getElementById('newItemSchemesBox').classList.toggle('hidden', !isRation);
+  }
+
+  function closeAddItemModal() {
+    document.getElementById('addItemModal').classList.add('hidden');
+  }
+
+  async function saveNewItem() {
+    const nameEn = document.getElementById('newItemEn').value.trim();
+    const nameMl = document.getElementById('newItemMl').value.trim();
+    const unit = document.getElementById('newItemUnit').value;
+    const category = document.getElementById('newItemCat').value;
+    if (!nameEn) return alert('ഇംഗ്ലീഷ് പേര് നൽകുക (Please enter item name)');
+
+    const { data: createdItem, error } = await db.from('items').insert({
+      name_en: nameEn,
+      name_ml: nameMl || nameEn,
+      unit,
+      category,
+      track_stock: true,
+      needs_admin_review: currentUser.role === 'STAFF',
+      created_by: currentUser.user_id
+    }).select().single();
+
+    if (error) return alert('Error: ' + error.message);
+
+    if (category === 'RATION' && createdItem) {
+      const rateInserts = [];
+      schemes.forEach(s => {
+        const checked = document.getElementById(`newItemSch_${s.scheme_id}`)?.checked;
+        if (checked) {
+          const rVal = cleanNum(document.getElementById(`newItemRate_${s.scheme_id}`)?.value);
+          rateInserts.push({
+            scheme_id: s.scheme_id,
+            item_id: createdItem.item_id,
+            rate_per_unit: rVal,
+            is_active: true
+          });
+        }
+      });
+      if (rateInserts.length) {
+        await db.from('scheme_item_rates').insert(rateInserts);
+      }
+    }
+
+    closeAddItemModal();
+    await loadMasterData();
+    if (currentUser.role === 'ADMIN') await renderAdmin();
+    else renderStaff();
+  }
+
+  // RATE EDIT WINDOW
+  function openRateWindow() {
+    document.getElementById('staffScreen').classList.add('hidden');
+    document.getElementById('adminScreen').classList.add('hidden');
+    document.getElementById('rateScreen').classList.remove('hidden');
+    editedRatesMap = {};
+
+    const box = document.getElementById('rateSchemeCards');
+    box.innerHTML = '';
+    schemes.forEach(s => {
+      const colorClass = s.card_color === 'YELLOW' ? 'card-yellow' :
+                         s.card_color === 'PINK' ? 'card-pink' :
+                         s.card_color === 'BLUE' ? 'card-blue' :
+                         s.card_color === 'WHITE' ? 'card-white' : 'card-green';
+      const schemeItems = getItemsForScheme(s.scheme_id);
+      if (!schemeItems.length) return;
+
+      const card = document.createElement('div');
+      card.className = 'card ' + colorClass;
+      let rows = `
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">${s.scheme_code} — ${s.scheme_name}</h3>
+          <button class="btn btn-primary btn-sm" onclick="saveSchemeRates(${s.scheme_id})">സേവ് ${s.scheme_code}</button>
+        </div>`;
+
+      schemeItems.forEach(it => {
+        const rate = getRate(s.scheme_id, it.item_id);
+        const key = `${s.scheme_id}_${it.item_id}`;
+        rows += `
+          <div class="item-row row-between">
+            <div style="flex:1;">
+              <b>${it.name_ml || it.name_en} (${it.name_en})</b>
+              <div class="muted">ഒരു ${unitMl(it.unit)} വില</div>
+            </div>
+            <div style="width:120px;">
+              <input type="text" inputmode="decimal" value="${rate}"
+                oninput="editedRatesMap['${key}'] = this.value"
+                class="num-box" style="height:44px;" />
+            </div>
+          </div>`;
+      });
+      card.innerHTML = rows;
+      box.appendChild(card);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  async function saveSchemeRates(schemeId) {
+    const upserts = [];
+    Object.keys(editedRatesMap).forEach(k => {
+      const [sId, iId] = k.split('_').map(Number);
+      if (sId === schemeId) {
+        upserts.push({
+          scheme_id: sId,
+          item_id: iId,
+          rate_per_unit: cleanNum(editedRatesMap[k]),
+          is_active: true
+        });
+        delete editedRatesMap[k];
+      }
+    });
+    if (!upserts.length) return alert('വിലയിൽ മാറ്റമൊന്നും വരുത്തിയിട്ടില്ല (No changes made).');
+    const { error } = await db.from('scheme_item_rates').upsert(upserts, { onConflict: 'scheme_id,item_id,is_active' });
+    if (error) return alert('Error: ' + error.message);
+    alert('നിരക്ക് സേവ് ചെയ്തു! (Scheme Rates Saved)');
+    await loadMasterData();
+  }
+
+  async function saveAllEditedRates() {
+    const keys = Object.keys(editedRatesMap);
+    if (!keys.length) return alert('വിലയിൽ മാറ്റമൊന്നും വരുത്തിയിട്ടില്ല (No changes to save).');
+    const btn = document.getElementById('saveAllRatesBtn');
+    btn.disabled = true;
+    btn.textContent = 'സേവ് ചെയ്യുന്നു... (Saving...)';
+
+    const upserts = keys.map(k => {
+      const [scheme_id, item_id] = k.split('_').map(Number);
+      return {
+        scheme_id,
+        item_id,
+        rate_per_unit: cleanNum(editedRatesMap[k]),
+        is_active: true
+      };
+    });
+
+    const { error } = await db.from('scheme_item_rates').upsert(upserts, { onConflict: 'scheme_id,item_id,is_active' });
+    btn.disabled = false;
+    btn.textContent = 'എല്ലാ മാറ്റങ്ങളും സേവ് ചെയ്യുക (Save All Rates)';
+
+    if (error) return alert('Error: ' + error.message);
+    editedRatesMap = {};
+    alert('എല്ലാ നിരക്കുകളും സേവ് ചെയ്തു! (All Edited Rates Saved)');
+    await loadMasterData();
+  }
+
+  async function closeRateWindow() {
+    document.getElementById('rateScreen').classList.add('hidden');
+    await loadMasterData();
+    if (currentUser.role === 'ADMIN') {
+      document.getElementById('adminScreen').classList.remove('hidden');
+      await renderAdmin();
+    } else {
+      document.getElementById('staffScreen').classList.remove('hidden');
+      renderStaff();
+      recalcTotals();
+    }
+  }
+
+  // LORRY STOCK WINDOW
+  async function openLorryWindow() {
+    document.getElementById('staffScreen').classList.add('hidden');
+    document.getElementById('adminScreen').classList.add('hidden');
+    document.getElementById('lorryScreen').classList.remove('hidden');
+    document.getElementById('lorryDateInput').value = todayStr();
+    lorryEntryQty = {};
+
+    const box = document.getElementById('lorrySchemeCards');
+    box.innerHTML = '';
+    schemes.forEach(s => {
+      const colorClass = s.card_color === 'YELLOW' ? 'card-yellow' :
+                         s.card_color === 'PINK' ? 'card-pink' :
+                         s.card_color === 'BLUE' ? 'card-blue' :
+                         s.card_color === 'WHITE' ? 'card-white' : 'card-green';
+      const schemeItems = getItemsForScheme(s.scheme_id).filter(i => i.track_stock);
+      if (!schemeItems.length) return;
+
+      let rowsHtml = '';
+      schemeItems.forEach(it => {
+        const key = `${s.scheme_id}_${it.item_id}`;
+        rowsHtml += `
+          <div class="item-row row-between">
+            <div style="flex:1;">
+              <b>${it.name_ml || it.name_en} (${it.name_en})</b>
+            </div>
+            <div style="width:130px; display:flex; align-items:center; gap:6px;">
+              <input type="text" inputmode="decimal" placeholder="0"
+                oninput="lorryEntryQty['${key}'] = this.value" class="num-box" />
+              <span style="font-size:12px; font-weight:700;">${it.unit}</span>
+            </div>
+          </div>`;
+      });
+
+      const card = document.createElement('div');
+      card.className = 'card ' + colorClass;
+      card.innerHTML = `<h3 style="margin:0 0 8px;">${s.scheme_code} — ${s.scheme_name}</h3>${rowsHtml}`;
+      box.appendChild(card);
+    });
+
+    await loadLorryHistory();
+  }
+
+  function closeLorryWindow() {
+    document.getElementById('lorryScreen').classList.add('hidden');
+    if (currentUser.role === 'ADMIN') {
+      document.getElementById('adminScreen').classList.remove('hidden');
+      renderAdmin();
+    } else {
+      document.getElementById('staffScreen').classList.remove('hidden');
+      renderStockCards();
+    }
+  }
+
+  async function saveLorryStock() {
+    const btn = document.getElementById('saveLorryBtn');
+    const inwardDate = document.getElementById('lorryDateInput').value || todayStr();
+    const challanNo = document.getElementById('lorryChallanInput').value.trim();
+
+    const rows = [];
+    Object.keys(lorryEntryQty).forEach(k => {
+      const qty = cleanNum(lorryEntryQty[k]);
+      if (qty > 0) {
+        const [scheme_id, item_id] = k.split('_').map(Number);
+        rows.push({
+          inward_date: inwardDate,
+          challan_no: challanNo || null,
+          scheme_id,
+          item_id,
+          quantity: qty,
+          entered_by: currentUser.user_id
+        });
+      }
+    });
+
+    if (!rows.length) return alert('കുറഞ്ഞത് ഒരു സാധനത്തിന്റെ അളവെങ്കിലും നൽകുക.');
+
+    btn.disabled = true;
+    btn.textContent = 'സേവ് ചെയ്യുന്നു... (Saving...)';
+    const { error } = await db.from('lorry_stock_inwards').insert(rows);
+    btn.disabled = false;
+    btn.textContent = 'ലോറി സ്റ്റോക്ക് സേവ് ചെയ്യുക (Save Lorry Stock)';
+
+    if (error) return alert('Error: ' + error.message);
+
+    alert('ലോറി സ്റ്റോക്ക് ചേർത്തു! (Lorry Stock Added)');
+    document.getElementById('lorryChallanInput').value = '';
+    await loadMasterData();
+    await openLorryWindow();
+  }
+
+  async function loadLorryHistory() {
+    const { data } = await db
+      .from('lorry_stock_inwards')
+      .select('*, schemes(scheme_code), items(name_en, name_ml, unit), users(full_name)')
+      .order('inward_id', { ascending: false })
+      .limit(30);
+
+    const listEl = document.getElementById('lorryHistoryList');
+    if (!data || !data.length) {
+      listEl.innerHTML = '<p class="muted">ലോറി സ്റ്റോക്ക് വിവരങ്ങൾ ഒന്നും ചേർത്തിട്ടില്ല.</p>';
+      return;
+    }
+    listEl.innerHTML = '';
+    data.forEach(r => {
+      listEl.innerHTML += `
+        <div class="item-row row-between">
+          <div>
+            <b>${r.schemes?.scheme_code || ''} — ${r.items?.name_ml || r.items?.name_en} (${r.items?.name_en})</b>
+            <div class="muted">${r.inward_date} ${r.challan_no ? '• ' + r.challan_no : ''} • ${r.users?.full_name || ''}</div>
+          </div>
+          <span class="badge badge-purple">+${r.quantity} ${r.items?.unit}</span>
+        </div>`;
+    });
+  }
+
+  // STAFF DAILY CLOSING FLOW
+  function setStaffTab(n) {
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById('staffStep' + i).classList.toggle('hidden', i !== n);
+      document.getElementById('stTab' + i).classList.toggle('active', i === n);
+    }
+    if (n === 3) renderStockCards();
+    if (n === 4) recalcTotals();
+    window.scrollTo(0, 0);
+  }
+
+  function renderStaff() {
+    const step1 = document.getElementById('staffStep1');
+    step1.innerHTML = '';
+    schemes.forEach(s => {
+      const colorClass = s.card_color === 'YELLOW' ? 'card-yellow' :
+                         s.card_color === 'PINK' ? 'card-pink' :
+                         s.card_color === 'BLUE' ? 'card-blue' :
+                         s.card_color === 'WHITE' ? 'card-white' : 'card-green';
+      const schemeItems = getItemsForScheme(s.scheme_id);
+      if (!schemeItems.length) return;
+
+      let rowsHtml = '';
+      schemeItems.forEach(it => {
+        const key = s.scheme_id + '_' + it.item_id;
+        const rate = getRate(s.scheme_id, it.item_id);
+        const val = schemeQty[key] || '';
+        rowsHtml += `
+          <div class="item-row row-between">
+            <div style="flex:1;">
+              <div style="font-weight:700;">${it.name_ml || it.name_en} (${it.name_en})</div>
+              <div class="muted">വില (Rate): ₹${rate.toFixed(2)} / ${it.unit}</div>
+            </div>
+            <div style="width:125px; display:flex; align-items:center; gap:6px;">
+              <input type="text" inputmode="decimal" placeholder="0" value="${val}"
+                oninput="schemeQty['${key}'] = this.value; recalcTotals();" class="num-box" />
+              <span style="font-size:12px; font-weight:700;">${it.unit}</span>
+            </div>
+          </div>`;
+      });
+
+      const card = document.createElement('div');
+      card.className = 'card ' + colorClass;
+      card.innerHTML = `<h3 style="margin:0 0 8px;">${s.scheme_code} — ${s.scheme_name}</h3>${rowsHtml}`;
+      step1.appendChild(card);
+    });
+
+    const nextBtnWrap = document.createElement('div');
+    nextBtnWrap.style.padding = '0 12px';
+    nextBtnWrap.innerHTML = `<button class="btn btn-primary btn-block" onclick="setStaffTab(2)">അടുത്തത്: അധിക വിൽപ്പന & കെ-സ്റ്റോർ →</button>`;
+    step1.appendChild(nextBtnWrap);
+
+    renderExtraRows();
+    renderIncomeRows();
+    renderStockCards();
+  }
+
+  // Extra Sales Rows WITH Delete Row Button (✕)
+  function renderExtraRows() {
+    const box = document.getElementById('extraRows');
+    box.innerHTML = '';
+    const stockItems = items.filter(i => i.track_stock);
+    extraSales.forEach((row, idx) => {
+      let opts = '<option value="">സാധനം തിരഞ്ഞെടുക്കുക</option>';
+      stockItems.forEach(it => {
+        opts += `<option value="${it.item_id}" ${row.item_id == it.item_id ? 'selected' : ''}>${it.name_ml || it.name_en} (${it.unit})</option>`;
+      });
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex; gap:6px; margin-bottom:8px; align-items:center;';
+      div.innerHTML = `
+        <select onchange="extraSales[${idx}].item_id = this.value" style="font-size:14px; flex:2;">${opts}</select>
+        <input type="text" inputmode="decimal" placeholder="അളവ്" value="${row.quantity}"
+          oninput="extraSales[${idx}].quantity = this.value" class="num-box" style="flex:1;" />
+        <input type="text" inputmode="decimal" placeholder="₹ തുക" value="${row.amount}"
+          oninput="extraSales[${idx}].amount = this.value; recalcTotals();" class="num-box" style="flex:1.1;" />
+        <button type="button" class="btn-del-row" title="വരി കളയുക" onclick="removeExtraRow(${idx})">✕</button>`;
+      box.appendChild(div);
+    });
+  }
+
+  function addExtraRow() {
+    extraSales.push({ item_id: '', quantity: '', amount: '' });
+    renderExtraRows();
+  }
+
+  function removeExtraRow(idx) {
+    extraSales.splice(idx, 1);
+    renderExtraRows();
+    recalcTotals();
+  }
+
+  // Chaaku / Other Cash Income Rows WITH Delete Row Button (✕)
+  function renderIncomeRows() {
+    const box = document.getElementById('incomeRows');
+    box.innerHTML = '';
+    otherIncomes.forEach((row, idx) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex; gap:6px; margin-bottom:8px; align-items:center;';
+      div.innerHTML = `
+        <input type="text" value="${row.income_type}" oninput="otherIncomes[${idx}].income_type = this.value" style="font-size:15px; flex:1;" />
+        <input type="text" inputmode="decimal" placeholder="₹ തുക" value="${row.amount}"
+          oninput="otherIncomes[${idx}].amount = this.value; recalcTotals();" class="num-box" style="width:110px;" />
+        <button type="button" class="btn-del-row" title="വരി കളയുക" onclick="removeIncomeRow(${idx})">✕</button>`;
+      box.appendChild(div);
+    });
+  }
+
+  function addIncomeRow(label) {
+    otherIncomes.push({ income_type: label, amount: '' });
+    renderIncomeRows();
+  }
+
+  function removeIncomeRow(idx) {
+    otherIncomes.splice(idx, 1);
+    renderIncomeRows();
+    recalcTotals();
+  }
+
+  function renderStockCards() {
+    const box = document.getElementById('stockCards');
+    box.innerHTML = '';
+
+    schemes.forEach(s => {
+      const colorClass = s.card_color === 'YELLOW' ? 'card-yellow' :
+                         s.card_color === 'PINK' ? 'card-pink' :
+                         s.card_color === 'BLUE' ? 'card-blue' :
+                         s.card_color === 'WHITE' ? 'card-white' : 'card-green';
+      const schemeItems = getItemsForScheme(s.scheme_id).filter(i => i.track_stock);
+      if (!schemeItems.length) return;
+
+      let rowsHtml = '';
+      schemeItems.forEach(it => {
+        const key = `${s.scheme_id}_${it.item_id}`;
+        const openVal = schemeOpeningMap[key] || 0;
+        const lorryVal = todayLorryMap[key] || 0;
+        const soldVal = cleanNum(schemeQty[key]);
+        rowsHtml += `
+          <div class="item-row row-between">
+            <div style="flex:1;">
+              <b>${it.name_ml || it.name_en} (${it.name_en})</b>
+              <div class="muted">
+                രാവിലെ (Open): <b>${openVal}</b> ${lorryVal > 0 ? `• <span style="color:#5b21b6;">ലോറി: +${lorryVal}</span>` : ''} • വിറ്റത് (Sold): <b>${soldVal} ${it.unit}</b>
+              </div>
+            </div>
+            <div style="width:125px;">
+              <label style="font-size:11px; font-weight:700; color:#065f46; display:block; text-align:right;">ബാക്കി (${it.unit})</label>
+              <input type="text" inputmode="decimal" placeholder="0" value="${schemePhysicalStock[key] || ''}"
+                oninput="schemePhysicalStock['${key}'] = this.value; updateCommodityStockPreview();"
+                class="num-box" style="border-color:#059669;" />
+            </div>
+          </div>`;
+      });
+
+      const card = document.createElement('div');
+      card.className = 'card ' + colorClass;
+      card.innerHTML = `<h3 style="margin:0 0 6px;">${s.scheme_code} ബാക്കി സ്റ്റോക്ക് (Closing Stock)</h3>${rowsHtml}`;
+      box.appendChild(card);
+    });
+
+    updateCommodityStockPreview();
+  }
+
+  function updateCommodityStockPreview() {
+    const previewEl = document.getElementById('commodityTotalPreview');
+    if (!previewEl) return;
+    let html = '<h3 style="margin:0 0 8px; color:#065f46;">ആകെ സ്റ്റോക്ക് ചുരുക്കം (Total Commodity Stock)</h3>';
+    items.filter(i => i.track_stock).forEach(it => {
+      let totalOpen = 0, totalLorry = 0, totalClosing = 0;
+      schemes.forEach(s => {
+        const key = `${s.scheme_id}_${it.item_id}`;
+        totalOpen += schemeOpeningMap[key] || 0;
+        totalLorry += todayLorryMap[key] || 0;
+        totalClosing += cleanNum(schemePhysicalStock[key]);
+      });
+      html += `
+        <div class="row-between" style="font-size:14px; padding:4px 0; border-bottom:1px solid #a7f3d0;">
+          <b>${it.name_ml || it.name_en}</b>
+          <span>രാവിലെ: <b>${totalOpen}</b> ${totalLorry > 0 ? `| ലോറി: <b>+${totalLorry}</b>` : ''} | ബാക്കി: <b>${totalClosing} ${it.unit}</b></span>
+        </div>`;
+    });
+    previewEl.innerHTML = html;
+  }
+
+  function recalcTotals() {
+    let rationTotal = 0;
+    Object.keys(schemeQty).forEach(k => {
+      const [sId, iId] = k.split('_').map(Number);
+      rationTotal += cleanNum(schemeQty[k]) * getRate(sId, iId);
+    });
+    const extraTotal = extraSales.reduce((s, r) => s + cleanNum(r.amount), 0);
+    const kstoreTotal = cleanNum(document.getElementById('kstoreInput')?.value);
+    const otherTotal = otherIncomes.reduce((s, r) => s + cleanNum(r.amount), 0);
+    const grand = rationTotal + extraTotal + kstoreTotal + otherTotal;
+
+    const cash = cleanNum(document.getElementById('cashInput')?.value);
+    const upi = cleanNum(document.getElementById('upiInput')?.value);
+    const exp = cleanNum(document.getElementById('expenseInput')?.value);
+    const expectedCash = grand - upi - exp;
+    const variance = cash - expectedCash;
+
+    document.getElementById('sumRation').textContent = '₹' + rationTotal.toFixed(2);
+    document.getElementById('sumExtra').textContent = '₹' + extraTotal.toFixed(2);
+    document.getElementById('sumKstore').textContent = '₹' + kstoreTotal.toFixed(2);
+    document.getElementById('sumOther').textContent = '₹' + otherTotal.toFixed(2);
+    document.getElementById('sumGrand').textContent = '₹' + grand.toFixed(2);
+
+    const vBox = document.getElementById('varianceBox');
+    const isOk = Math.abs(variance) < 0.01;
+    vBox.className = 'alert-box ' + (isOk ? 'badge-green' : 'badge-red');
+    vBox.innerHTML = `വ്യത്യാസം (Cash Difference): ₹${variance.toFixed(2)}
+      <div style="font-size:13px; font-weight:400; margin-top:4px;">${isOk ? 'കൃത്യം (Balanced)' : 'വ്യത്യാസമുണ്ട് — പണവും UPI-യും പരിശോധിക്കുക'}</div>`;
+
+    return { rationTotal, extraTotal, kstoreTotal, otherTotal, cash, upi, exp };
+  }
+
+  async function submitClosing() {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'സേവ് ചെയ്യുന്നു... (Saving...)';
+
+    try {
+      const t = recalcTotals();
+      const expNotes = document.getElementById('expenseNoteInput').value.trim();
+
+      const { data: closing, error } = await db.from('daily_closings').insert({
+        closing_date: todayStr(),
+        submitted_by: currentUser.user_id,
+        ration_sales_total: t.rationTotal,
+        extra_sales_total: t.extraTotal,
+        kstore_sales_total: t.kstoreTotal,
+        other_income_total: t.otherTotal,
+        cash_collected: t.cash,
+        upi_collected: t.upi,
+        counter_expenses: t.exp,
+        expense_notes: expNotes
+      }).select().single();
+
+      if (error) {
+        alert('Error: ' + error.message);
+        btn.disabled = false;
+        btn.textContent = 'കണക്ക് സമർപ്പിക്കുക (Submit Closing)';
+        return;
+      }
+
+      const closingId = closing.closing_id;
+      const saleLines = [];
+      const extraSoldByItem = {};
+
+      Object.keys(schemeQty).forEach(k => {
+        const qty = cleanNum(schemeQty[k]);
+        if (qty > 0) {
+          const [scheme_id, item_id] = k.split('_').map(Number);
+          saleLines.push({
+            closing_id: closingId,
+            sale_type: 'SCHEME_RATION',
+            scheme_id,
+            item_id,
+            quantity: qty,
+            applied_rate: getRate(scheme_id, item_id)
+          });
+        }
+      });
+
+      extraSales.forEach(ex => {
+        const qty = cleanNum(ex.quantity);
+        const amt = cleanNum(ex.amount);
+        if (ex.item_id && qty > 0) {
+          saleLines.push({
+            closing_id: closingId,
+            sale_type: 'EXTRA_SALE',
+            scheme_id: null,
+            item_id: Number(ex.item_id),
+            quantity: qty,
+            applied_rate: amt / qty
+          });
+          extraSoldByItem[ex.item_id] = (extraSoldByItem[ex.item_id] || 0) + qty;
+        }
+      });
+
+      if (saleLines.length) await db.from('daily_sale_lines').insert(saleLines);
+
+      const validIncomes = otherIncomes
+        .filter(o => cleanNum(o.amount) > 0)
+        .map(o => ({
+          closing_id: closingId,
+          income_type: o.income_type,
+          amount: cleanNum(o.amount),
+          entered_by: currentUser.user_id
+        }));
+      if (validIncomes.length) await db.from('other_income_entries').insert(validIncomes);
+
+      const stockRows = [];
+      const extraAssigned = {};
+      schemes.forEach(s => {
+        getItemsForScheme(s.scheme_id).filter(i => i.track_stock).forEach(it => {
+          const key = `${s.scheme_id}_${it.item_id}`;
+          const extraForItem = !extraAssigned[it.item_id] ? (extraSoldByItem[it.item_id] || 0) : 0;
+          if (extraForItem > 0) extraAssigned[it.item_id] = true;
+
+          stockRows.push({
+            closing_id: closingId,
+            scheme_id: s.scheme_id,
+            item_id: it.item_id,
+            opening_stock: schemeOpeningMap[key] || 0,
+            inward_stock: todayLorryMap[key] || 0,
+            ration_qty_sold: cleanNum(schemeQty[key]),
+            extra_qty_sold: extraForItem,
+            physical_closing: cleanNum(schemePhysicalStock[key])
+          });
+        });
+      });
+      if (stockRows.length) await db.from('daily_stock_reconciliation').insert(stockRows);
+
+      alert('ഇന്നത്തെ കണക്ക് വിജയകരമായി സേവ് ചെയ്തു! (Daily Closing Saved)');
+      logout();
+    } catch (e) {
+      alert('Save failed: ' + e.message);
+      btn.disabled = false;
+      btn.textContent = 'കണക്ക് സമർപ്പിക്കുക (Submit Closing)';
+    }
+  }
+
+  // ADMIN FUNCTIONS: Date-to-Date & Monthly Sales/Cash + Scheme/Commodity Breakdown
+  function setAdminTab(n) {
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById('adminStep' + i).classList.toggle('hidden', i !== n);
+      document.getElementById('adTab' + i).classList.toggle('active', i === n);
+    }
+  }
+
+  async function applyQuickFilter(mode) {
+    ['flt_today', 'flt_month', 'flt_lastmonth', 'flt_all'].forEach(id => {
+      document.getElementById(id).classList.remove('active');
+    });
+    const now = new Date();
+    let from = todayStr(), to = todayStr();
+
+    if (mode === 'TODAY') {
+      document.getElementById('flt_today').classList.add('active');
+    } else if (mode === 'THIS_MONTH') {
+      document.getElementById('flt_month').classList.add('active');
+      from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+    } else if (mode === 'LAST_MONTH') {
+      document.getElementById('flt_lastmonth').classList.add('active');
+      from = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().slice(0, 10);
+      to = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().slice(0, 10);
+    } else {
+      document.getElementById('flt_all').classList.add('active');
+      const past = new Date();
+      past.setDate(now.getDate() - 30);
+      from = past.toISOString().slice(0, 10);
+    }
+
+    document.getElementById('repFromDate').value = from;
+    document.getElementById('repToDate').value = to;
+    await loadOwnerRangeReport();
+  }
+
+  async function loadOwnerRangeReport() {
+    const fromDate = document.getElementById('repFromDate').value || todayStr();
+    const toDate = document.getElementById('repToDate').value || todayStr();
+
+    const { data: closings } = await db
+      .from('daily_closings')
+      .select('*, users(full_name)')
+      .gte('closing_date', fromDate)
+      .lte('closing_date', toDate)
+      .order('closing_date', { ascending: false });
+
+    const rows = closings || [];
+    const closingIds = rows.map(c => c.closing_id);
+
+    let saleLines = [];
+    if (closingIds.length) {
+      const { data: lines } = await db
+        .from('daily_sale_lines')
+        .select('*, schemes(scheme_code), items(name_en, name_ml, unit)')
+        .in('closing_id', closingIds);
+      saleLines = lines || [];
+    }
+
+    // 1. Period Aggregated Sales & Cash Summary
+    let totRation = 0, totExtra = 0, totKstore = 0, totOther = 0, totGrand = 0;
+    let totCash = 0, totUpi = 0, totExp = 0, totVar = 0;
+    rows.forEach(c => {
+      totRation += Number(c.ration_sales_total) || 0;
+      totExtra += Number(c.extra_sales_total) || 0;
+      totKstore += Number(c.kstore_sales_total) || 0;
+      totOther += Number(c.other_income_total) || 0;
+      totGrand += Number(c.grand_total_sales) || 0;
+      totCash += Number(c.cash_collected) || 0;
+      totUpi += Number(c.upi_collected) || 0;
+      totExp += Number(c.counter_expenses) || 0;
+      totVar += Number(c.cash_variance) || 0;
+    });
+
+    const sumBox = document.getElementById('periodSummaryBox');
+    sumBox.innerHTML = `
+      <div class="card summary-box">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 style="margin:0; color:#065f46;">Sales & Cash Summary (${rows.length} Days)</h3>
+          <span class="badge badge-green">${fromDate} → ${toDate}</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="lbl">Grand Sales</div><div class="val">₹${totGrand.toFixed(2)}</div></div>
+          <div class="kpi-box"><div class="lbl">Cash + UPI</div><div class="val">₹${(totCash + totUpi).toFixed(2)}</div></div>
+          <div class="kpi-box"><div class="lbl">Cash in Drawer</div><div class="val">₹${totCash.toFixed(2)}</div></div>
+          <div class="kpi-box"><div class="lbl">GPay / UPI</div><div class="val">₹${totUpi.toFixed(2)}</div></div>
+        </div>
+        <div style="font-size:13px; color:#065f46; line-height:1.6;">
+          Ration: <b>₹${totRation.toFixed(2)}</b> • Extra Sale: <b>₹${totExtra.toFixed(2)}</b> • K-Store: <b>₹${totKstore.toFixed(2)}</b> • Chaaku/Other: <b>₹${totOther.toFixed(2)}</b><br/>
+          Expenses: <b>₹${totExp.toFixed(2)}</b> • Net Cash Diff: <b style="color:${Math.abs(totVar) < 0.01 ? '#065f46' : '#dc2626'};">₹${totVar.toFixed(2)}</b>
+        </div>
+      </div>`;
+
+    // 2. Commodity-Only Wise Sales & Quantity (Across all schemes + extra sales)
+    const commMap = {};
+    saleLines.forEach(l => {
+      const id = l.item_id;
+      if (!commMap[id]) {
+        commMap[id] = {
+          name: `${l.items?.name_ml || l.items?.name_en} (${l.items?.name_en})`,
+          unit: l.items?.unit || '',
+          rationQty: 0,
+          extraQty: 0,
+          totalAmt: 0
+        };
+      }
+      if (l.sale_type === 'EXTRA_SALE') commMap[id].extraQty += Number(l.quantity) || 0;
+      else commMap[id].rationQty += Number(l.quantity) || 0;
+      commMap[id].totalAmt += Number(l.line_total) || 0;
+    });
+
+    const commBox = document.getElementById('periodCommodityBreakdown');
+    let commHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#065f46;">Commodity-Only Wise Sales (${fromDate} → ${toDate})</h3>`;
+    const commKeys = Object.keys(commMap);
+    if (!commKeys.length) {
+      commHtml += '<p class="muted">No commodity sales in this date range.</p>';
+    } else {
+      commKeys.forEach(k => {
+        const c = commMap[k];
+        const totQ = c.rationQty + c.extraQty;
+        commHtml += `
+          <div class="item-row row-between">
+            <div>
+              <b>${c.name}</b>
+              <div class="muted">Ration: ${c.rationQty} ${c.unit} ${c.extraQty > 0 ? `+ Extra: ${c.extraQty} ${c.unit}` : ''}</div>
+            </div>
+            <div style="text-align:right;">
+              <b>${totQ.toFixed(2)} ${c.unit}</b>
+              <div class="muted">₹${c.totalAmt.toFixed(2)}</div>
+            </div>
+          </div>`;
+      });
+    }
+    commHtml += '</div>';
+    commBox.innerHTML = commHtml;
+
+    // 3. Scheme Wise + Commodity Wise Sales Breakdown
+    const schCommMap = {};
+    saleLines.forEach(l => {
+      const sLabel = l.sale_type === 'EXTRA_SALE' ? 'EXTRA SALE' : (l.schemes?.scheme_code || 'OTHER');
+      const key = `${sLabel}_${l.item_id}`;
+      if (!schCommMap[key]) {
+        schCommMap[key] = {
+          scheme: sLabel,
+          item: `${l.items?.name_ml || l.items?.name_en} (${l.items?.name_en})`,
+          unit: l.items?.unit || '',
+          qty: 0,
+          amt: 0
+        };
+      }
+      schCommMap[key].qty += Number(l.quantity) || 0;
+      schCommMap[key].amt += Number(l.line_total) || 0;
+    });
+
+    const scBox = document.getElementById('periodSchemeCommodityBreakdown');
+    let scHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#1e3a8a;">Scheme + Commodity Wise Sales (${fromDate} → ${toDate})</h3>`;
+    const scKeys = Object.keys(schCommMap);
+    if (!scKeys.length) {
+      scHtml += '<p class="muted">No scheme-wise sales in this date range.</p>';
+    } else {
+      scKeys.forEach(k => {
+        const sc = schCommMap[k];
+        scHtml += `
+          <div class="item-row row-between">
+            <div>
+              <span class="badge badge-amber">${sc.scheme}</span> <b>${sc.item}</b>
+            </div>
+            <div style="text-align:right;">
+              <b>${sc.qty.toFixed(2)} ${sc.unit}</b>
+              <div class="muted">₹${sc.amt.toFixed(2)}</div>
+            </div>
+          </div>`;
+      });
+    }
+    scHtml += '</div>';
+    scBox.innerHTML = scHtml;
+
+    // 4. Individual Daily Closing Cards in Selected Date Range
+    const dailyBox = document.getElementById('periodDailyCards');
+    dailyBox.innerHTML = '';
+    rows.forEach(c => {
+      const ok = Math.abs(Number(c.cash_variance)) < 0.01;
+      const div = document.createElement('div');
+      div.className = 'card ' + (ok ? 'card-green' : 'card-red');
+      div.innerHTML = `
+        <div class="row-between" style="margin-bottom:8px;">
+          <div>
+            <b style="font-size:18px;">${c.closing_date}</b>
+            <div class="muted">By ${c.users?.full_name || 'Staff'} • Status: ${c.status}</div>
+          </div>
+          <span class="badge ${ok ? 'badge-green' : 'badge-red'}">Cash Diff: ₹${Number(c.cash_variance).toFixed(2)}</span>
+        </div>
+        <div class="grid-2" style="background:#f8fafc; padding:10px; border-radius:8px; font-size:14px; margin-bottom:10px;">
+          <div>Ration: <b>₹${c.ration_sales_total}</b></div>
+          <div>Extra Sale: <b>₹${c.extra_sales_total}</b></div>
+          <div>K-Store: <b>₹${c.kstore_sales_total}</b></div>
+          <div>Chaaku/Other: <b>₹${c.other_income_total}</b></div>
+          <div>Cash: <b>₹${c.cash_collected}</b></div>
+          <div>UPI: <b>₹${c.upi_collected}</b></div>
+          <div style="grid-column:span 2; border-top:1px solid #cbd5e1; padding-top:4px;">
+            <b>Grand Total: ₹${c.grand_total_sales}</b> (Expenses: ₹${c.counter_expenses})
+          </div>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-primary btn-sm" onclick="verifyClosing(${c.closing_id}, 'VERIFIED')">Approve</button>
+          <button class="btn btn-amber btn-sm" onclick="verifyClosing(${c.closing_id}, 'FLAGGED')">Flag Issue</button>
+        </div>`;
+      dailyBox.appendChild(div);
+    });
+  }
+
+  async function renderAdmin() {
+    const [commRes, stRes] = await Promise.all([
+      db.from('v_commodity_stock_summary').select('*').limit(40),
+      db.from('daily_stock_reconciliation').select('*, schemes(scheme_code, card_color), items(name_en, name_ml, unit), daily_closings(closing_date)').order('stock_id', { ascending: false }).limit(50)
+    ]);
+
+    // TAB 2: Stock Difference
+    const step2 = document.getElementById('adminStep2');
+    step2.innerHTML = '';
+
+    const commCard = document.createElement('div');
+    commCard.className = 'card';
+    commCard.innerHTML = `
+      <h3 style="margin:0 0 4px; color:#065f46;">1. Each Commodity Only — Stock Difference</h3>
+      <p class="muted" style="margin:0 0 10px;">Total physical vs expected stock combined across all schemes</p>`;
+    if (!(commRes.data || []).length) {
+      commCard.innerHTML += '<p class="muted">No stock records yet.</p>';
+    }
+    (commRes.data || []).forEach(c => {
+      const v = Number(c.total_stock_variance);
+      const ok = Math.abs(v) < 0.01;
+      commCard.innerHTML += `
+        <div class="item-row" style="background:${ok ? '#f8fafc' : '#fef2f2'}; padding:10px; border-radius:10px; margin-bottom:8px;">
+          <div class="row-between" style="margin-bottom:4px;">
+            <b style="font-size:16px;">${c.name_ml || c.name_en} (${c.name_en})</b>
+            <span class="diff-pill ${ok ? 'badge-green' : 'badge-red'}">
+              Diff: ${v > 0 ? '+' : ''}${v.toFixed(2)} ${c.unit}
+            </span>
+          </div>
+          <div class="muted">
+            Date: <b>${c.closing_date}</b> • Open: ${c.total_opening_stock} ${c.total_lorry_inward > 0 ? `+ Lorry ${c.total_lorry_inward}` : ''} − Sold ${Number(c.total_ration_sold) + Number(c.total_extra_sold)}
+          </div>
+          <div style="font-size:14px; margin-top:2px;">
+            Expected: <b>${c.total_expected_closing} ${c.unit}</b> | Physical Count: <b>${c.total_physical_closing} ${c.unit}</b>
+          </div>
+        </div>`;
+    });
+    step2.appendChild(commCard);
+
+    const stCard = document.createElement('div');
+    stCard.className = 'card';
+    stCard.innerHTML = `
+      <h3 style="margin:0 0 4px; color:#1e3a8a;">2. Scheme + Commodity — Stock Difference</h3>
+      <p class="muted" style="margin:0 0 10px;">Individual card scheme stock balance vs physical closing</p>`;
+    if (!(stRes.data || []).length) {
+      stCard.innerHTML += '<p class="muted">No scheme stock records yet.</p>';
+    }
+    (stRes.data || []).forEach(s => {
+      const v = Number(s.stock_variance);
+      const ok = Math.abs(v) < 0.01;
+      stCard.innerHTML += `
+        <div class="item-row" style="background:${ok ? '#f8fafc' : '#fef2f2'}; padding:10px; border-radius:10px; margin-bottom:8px;">
+          <div class="row-between" style="margin-bottom:4px;">
+            <b style="font-size:15px;">[${s.schemes?.scheme_code || ''}] ${s.items?.name_ml || s.items?.name_en} (${s.items?.name_en})</b>
+            <span class="diff-pill ${ok ? 'badge-green' : 'badge-red'}">
+              Diff: ${v > 0 ? '+' : ''}${v.toFixed(2)} ${s.items?.unit}
+            </span>
+          </div>
+          <div class="muted">
+            Date: <b>${s.daily_closings?.closing_date}</b> • Open: ${s.opening_stock} ${s.inward_stock > 0 ? `+ Lorry ${s.inward_stock}` : ''} − Sold ${s.ration_qty_sold}
+          </div>
+          <div style="font-size:14px; margin-top:2px;">
+            Expected: <b>${s.expected_closing} ${s.items?.unit}</b> | Physical Count: <b>${s.physical_closing} ${s.items?.unit}</b>
+          </div>
+        </div>`;
+    });
+    step2.appendChild(stCard);
+
+    // TAB 3: Manage Items (Dad-Only Remove)
+    const step3 = document.getElementById('adminStep3');
+    step3.innerHTML = `<div style="padding:12px 12px 0;"><button class="btn btn-dark btn-block" onclick="openAddItemModal()">+ Add New Commodity / K-Store Item</button></div>`;
+    const listCard = document.createElement('div');
+    listCard.className = 'card';
+    listCard.innerHTML = '<h3 style="margin:0 0 8px;">Active Items (Dad-Only Remove)</h3>';
+    items.forEach(it => {
+      listCard.innerHTML += `
+        <div class="item-row row-between">
+          <div>
+            <b>${it.name_en} / ${it.name_ml || ''}</b>
+            <div class="muted">${it.category} • Unit: ${it.unit}</div>
+            ${it.needs_admin_review ? '<span class="badge badge-amber">Added by Staff — Review</span>' : ''}
+          </div>
+          <div style="display:flex; gap:6px;">
+            ${it.needs_admin_review ? `<button class="btn btn-primary btn-sm" onclick="keepItem(${it.item_id})">Keep</button>` : ''}
+            <button class="btn btn-red btn-sm" onclick="removeItem(${it.item_id})">Remove</button>
+          </div>
+        </div>`;
+    });
+    step3.appendChild(listCard);
+  }
+
+  async function verifyClosing(id, status) {
+    await db.from('daily_closings').update({ status }).eq('closing_id', id);
+    await loadOwnerRangeReport();
+  }
+
+  async function keepItem(id) {
+    await db.from('items').update({ needs_admin_review: false }).eq('item_id', id);
+    await loadMasterData();
+    await renderAdmin();
+  }
+
+  async function removeItem(id) {
+    if (!confirm('Remove this item? Old reports will stay safe.')) return;
+    await db.from('items').update({
+      is_active: false,
+      removed_by: currentUser.user_id,
+      removed_at: new Date().toISOString()
+    }).eq('item_id', id);
+    await loadMasterData();
+    await renderAdmin();
+  }
+
+  init();
+</script>
+</body>
+</html>
