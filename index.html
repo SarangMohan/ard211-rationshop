@@ -20,7 +20,7 @@
       font-size: 16px;
       line-height: 1.4;
     }
-    .container { max-width: 540px; margin: 0 auto; padding-bottom: 95px; }
+    .container { max-width: 540px; margin: 0 auto; padding-bottom: 100px; }
     .header {
       background: #065f46;
       color: #fff;
@@ -154,6 +154,7 @@
     .badge-red { background: #fee2e2; color: #991b1b; }
     .badge-amber { background: #fef3c7; color: #92400e; }
     .badge-purple { background: #ede9fe; color: #5b21b6; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
     .modal-bg {
@@ -161,7 +162,7 @@
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-box {
-      background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 420px;
+      background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 440px;
       max-height: 90vh; overflow-y: auto;
     }
     .hidden { display: none !important; }
@@ -190,9 +191,29 @@
     .kpi-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
     .kpi-box .lbl { font-size: 12px; color: #64748b; font-weight: 700; }
     .kpi-box .val { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .offline-banner {
+      background: #fef3c7; border-bottom: 2px solid #f59e0b; color: #92400e;
+      padding: 8px 14px; font-size: 13px; font-weight: 700; text-align: center;
+    }
+    .draft-banner {
+      background: #dbeafe; border: 1px solid #93c5fd; color: #1e40af;
+      border-radius: 12px; padding: 12px; margin: 12px; font-size: 14px;
+    }
+    .line-total-tag {
+      font-size: 13px; font-weight: 800; color: #047857; margin-top: 2px;
+    }
+    table.cmp-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.cmp-tbl th { background: #f1f5f9; color: #334155; text-align: left; padding: 8px 6px; border-bottom: 2px solid #cbd5e1; }
+    table.cmp-tbl td { padding: 8px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    table.cmp-tbl tr:last-child td { border-bottom: none; }
   </style>
 </head>
 <body>
+
+  <!-- NETWORK STATUS BAR -->
+  <div id="netStatusBanner" class="offline-banner hidden">
+    ഇന്റർനെറ്റ് ഇല്ല (Offline) — ഡാറ്റ ഫോണിൽ ഡ്രാഫ്റ്റായി (Draft) സേവ് ആകും. നെറ്റ് വരുമ്പോൾ അപ്‌ലോഡ് ചെയ്യാം.
+  </div>
 
   <!-- SCREEN 1: PIN LOGIN -->
   <div id="loginScreen" class="container" style="padding-top: 20px;">
@@ -246,34 +267,46 @@
       <button class="tab-btn" id="stTab4" onclick="setStaffTab(4)">4. പണം/UPI<br/>Cash Tally</button>
     </div>
 
+    <!-- Pending Offline Draft Sync Banner -->
+    <div id="pendingDraftBanner" class="draft-banner hidden">
+      <div class="row-between">
+        <div>
+          <b>ഫോണിൽ സേവ് ചെയ്ത ഡ്രാഫ്റ്റ് ഉണ്ട്! (Offline Draft Saved)</b>
+          <div id="pendingDraftInfo" style="font-size:12px; margin-top:2px;"></div>
+        </div>
+        <button class="btn btn-blue btn-sm" onclick="syncPendingDrafts()">ഇപ്പോൾ അപ്‌ലോഡ് ചെയ്യുക<br/>(Sync Now)</button>
+      </div>
+    </div>
+
     <div style="padding: 12px 12px 0;" class="grid-3">
       <button class="btn btn-blue" style="padding:10px 6px; font-size:13px;" onclick="openAddItemModal()">+ പുതിയ ഇനം<br/>(New Item)</button>
       <button class="btn btn-orange" style="padding:10px 6px; font-size:13px;" onclick="openRateWindow()">₹ നിരക്ക്<br/>(Edit Rates)</button>
       <button class="btn btn-purple" style="padding:10px 6px; font-size:13px;" onclick="openLorryWindow()">+ ലോറി<br/>(Lorry Stock)</button>
     </div>
 
-    <!-- Step 1: Scheme Ration Sales -->
+    <!-- Step 1: Scheme Ration Sales (Shows live Qty × Rate = ₹ Amount!) -->
     <div id="staffStep1"></div>
 
-    <!-- Step 2: Extra Sales, K-Store, Chaaku Sale -->
+    <!-- Step 2: Extra Sales, K-Store, Chaaku & Other Sale -->
     <div id="staffStep2" class="hidden">
       <div class="card">
         <h3 style="margin:0 0 4px;">അധിക വിൽപ്പന (Extra Commodity Sale)</h3>
-        <p class="muted" style="margin:0 0 12px;">അധികമായി വിറ്റ സാധനങ്ങൾ (സ്റ്റോക്കിൽ നിന്ന് തനിയെ കുറയും)</p>
+        <p class="muted" style="margin:0 0 12px;">റേഷന് പുറമെ അധികമായി വിറ്റ സാധനം — അളവും (KG) കിട്ടിയ ₹ തുകയും നൽകുക</p>
         <div id="extraRows"></div>
         <button class="btn btn-light btn-sm" onclick="addExtraRow()">+ ഒരു വരി കൂടി ചേർക്കുക (Add Row)</button>
       </div>
 
       <div class="card">
         <h3 style="margin:0 0 8px;">കെ-സ്റ്റോർ കളക്ഷൻ (K-Store ₹)</h3>
-        <input type="text" inputmode="decimal" id="kstoreInput" placeholder="0" oninput="recalcTotals()" class="num-box" style="font-size:22px; height:54px;" />
+        <input type="text" inputmode="decimal" id="kstoreInput" placeholder="0" oninput="recalcTotals(); autoSaveWorkingDraft();" class="num-box" style="font-size:22px; height:54px;" />
       </div>
 
       <div class="card">
-        <h3 style="margin:0 0 8px;">ചാക്ക് വിൽപ്പന / മറ്റ് വരവ് (Chaaku & Other Cash)</h3>
+        <h3 style="margin:0 0 4px;">ചാക്ക് വിൽപ്പന / മറ്റ് വരവ് (Chaaku & Other Sales)</h3>
+        <p class="muted" style="margin:0 0 10px;">ചാക്ക്, ബാഗ്, അല്ലെങ്കിൽ കടയിൽ വിറ്റ മറ്റ് എന്തും പേരും തുകയും എഴുതി ചേർക്കാം</p>
         <div style="display:flex; gap:8px; margin-bottom:10px;">
-          <button class="btn btn-amber btn-sm" onclick="addIncomeRow('ചാക്ക് വിൽപ്പന (Chaaku Sale)')">+ ചാക്ക് വിൽപ്പന (Chaaku)</button>
-          <button class="btn btn-light btn-sm" onclick="addIncomeRow('മറ്റ് വരവ് (Other Cash)')">+ മറ്റ് വരവ് (Other)</button>
+          <button class="btn btn-amber btn-sm" onclick="addIncomeRow('ചാക്ക് വിൽപ്പന (Chaaku Sale)')">+ ചാക്ക് വിൽപ്പന</button>
+          <button class="btn btn-light btn-sm" onclick="addIncomeRow('')">+ മറ്റ് വിൽപ്പന / വരവ് (Custom Item)</button>
         </div>
         <div id="incomeRows"></div>
       </div>
@@ -295,8 +328,11 @@
       </div>
     </div>
 
-    <!-- Step 4: Cash & UPI Tally -->
+    <!-- Step 4: Full Scheme-Wise Breakdown + Cash & UPI Tally -->
     <div id="staffStep4" class="hidden">
+      <!-- Detailed Scheme + Commodity Calculation Breakdown for Staff Review -->
+      <div class="card" id="staffSchemeBreakdownCard"></div>
+
       <div class="card summary-box">
         <div class="row-between" style="margin-bottom:6px;"><span>റേഷൻ വിൽപ്പന (Ration Sales):</span><b id="sumRation">₹0.00</b></div>
         <div class="row-between" style="margin-bottom:6px;"><span>അധിക വിൽപ്പന (Extra Sales):</span><b id="sumExtra">₹0.00</b></div>
@@ -310,25 +346,25 @@
       <div class="card">
         <div style="margin-bottom:12px;">
           <label style="font-weight:700; display:block; margin-bottom:4px;">മേശയിലുള്ള പണം (Cash in Drawer ₹)</label>
-          <input type="text" inputmode="decimal" id="cashInput" placeholder="0" oninput="recalcTotals()" class="num-box" style="font-size:22px; height:54px;" />
+          <input type="text" inputmode="decimal" id="cashInput" placeholder="0" oninput="recalcTotals(); autoSaveWorkingDraft();" class="num-box" style="font-size:22px; height:54px;" />
         </div>
         <div style="margin-bottom:12px;">
           <label style="font-weight:700; display:block; margin-bottom:4px;">ഗൂഗിൾ പേ / UPI ആകെ (GPay / UPI ₹)</label>
-          <input type="text" inputmode="decimal" id="upiInput" placeholder="0" oninput="recalcTotals()" class="num-box" style="font-size:22px; height:54px;" />
+          <input type="text" inputmode="decimal" id="upiInput" placeholder="0" oninput="recalcTotals(); autoSaveWorkingDraft();" class="num-box" style="font-size:22px; height:54px;" />
         </div>
         <div style="margin-bottom:12px;">
           <label style="font-weight:700; display:block; margin-bottom:4px;">കടയിലെ ചെലവ് (Counter Expenses ₹)</label>
-          <input type="text" inputmode="decimal" id="expenseInput" placeholder="0" oninput="recalcTotals()" class="num-box" />
+          <input type="text" inputmode="decimal" id="expenseInput" placeholder="0" oninput="recalcTotals(); autoSaveWorkingDraft();" class="num-box" />
         </div>
         <div>
           <label style="font-weight:700; display:block; margin-bottom:4px;">ചെലവ് വിവരം (ചായ, കയറ്റിറക്ക്...)</label>
-          <input type="text" id="expenseNoteInput" placeholder="ചെലവ് എഴുതുക (Optional)" style="font-size:16px;" />
+          <input type="text" id="expenseNoteInput" placeholder="ചെലവ് എഴുതുക (Optional)" oninput="autoSaveWorkingDraft();" style="font-size:16px;" />
         </div>
       </div>
 
       <div class="card">
         <div style="text-align:center; font-size:14px; color:#475569; margin-bottom:8px;">
-          Expected Drawer Cash (Grand − UPI − Exp): <b id="expectedCashDisplay">₹0.00</b>
+          മേശയിൽ വരേണ്ട പണം (Expected Cash = Grand − UPI − Exp): <b id="expectedCashDisplay">₹0.00</b>
         </div>
         <div id="varianceBox" class="alert-box badge-green">
           വ്യത്യാസം (Cash Difference): ₹0.00
@@ -336,9 +372,12 @@
         </div>
       </div>
 
-      <div style="padding: 0 12px;">
+      <div style="padding: 0 12px; display:flex; flex-direction:column; gap:8px;">
         <button id="submitBtn" class="btn btn-primary btn-block" style="padding:16px; font-size:18px;" onclick="submitClosing()">
           കണക്ക് സമർപ്പിക്കുക (Submit Closing)
+        </button>
+        <button type="button" class="btn btn-light btn-block" onclick="saveOfflineDraftManually()">
+          ഫോണിൽ ഡ്രാഫ്റ്റായി സൂക്ഷിക്കുക (Save Draft on Phone)
         </button>
       </div>
     </div>
@@ -413,7 +452,7 @@
 
     <div class="tabs">
       <button class="tab-btn admin-tab active" id="adTab1" onclick="setAdminTab(1)">Date/Month<br/>Sales & Cash</button>
-      <button class="tab-btn admin-tab" id="adTab2" onclick="setAdminTab(2)">Stock Diff<br/>സ്റ്റോക്ക് വ്യത്യാസം</button>
+      <button class="tab-btn admin-tab" id="adTab2" onclick="setAdminTab(2)">Stock Compare<br/>സ്റ്റോക്ക് താരതമ്യം</button>
       <button class="tab-btn admin-tab" id="adTab3" onclick="setAdminTab(3)">Items & Rates<br/>ഇനങ്ങൾ</button>
     </div>
 
@@ -422,7 +461,7 @@
       <button class="btn btn-orange" onclick="openRateWindow()">₹ Edit Scheme Rates</button>
     </div>
 
-    <!-- ADMIN TAB 1 -->
+    <!-- ADMIN TAB 1: Date-to-Date & Single-Day / Yesterday / Month Sales & Cash -->
     <div id="adminStep1">
       <div class="card">
         <h3 style="margin:0 0 10px;">Select Date or Period (ഇന്നലെ / ഏത് തീയതി / മാസം)</h3>
@@ -450,13 +489,40 @@
       </div>
 
       <div id="periodSummaryBox"></div>
-      <div id="periodCommodityBreakdown"></div>
       <div id="periodSchemeCommodityBreakdown"></div>
+      <div id="periodCommodityBreakdown"></div>
       <div id="periodDailyCards"></div>
     </div>
 
-    <div id="adminStep2" class="hidden"></div>
+    <!-- ADMIN TAB 2: Date Picker Stock Comparison (Opening = Prev Closing, Lorry, Ration Sold, Extra Sold, Expected vs Physical Closing) -->
+    <div id="adminStep2" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Compare Stock & Opening/Closing by Date</h3>
+        <p class="muted" style="margin:0 0 10px;">Pick any date (Today, Yesterday, or any past date) to inspect Opening (= Yesterday's Closing), Lorry Inward, Ration + Extra Sales, and Closing Variance.</p>
+        <div class="filter-pill-row">
+          <button class="pill-btn active" id="stk_flt_today" onclick="setStockCompareDate('TODAY')">Today (ഇന്ന്)</button>
+          <button class="pill-btn" id="stk_flt_yesterday" onclick="setStockCompareDate('YESTERDAY')">Yesterday (ഇന്നലെ)</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input type="date" id="stockCompareDateInput" style="font-size:15px; flex:1;" />
+          <button class="btn btn-dark" onclick="loadOwnerStockComparison()">Compare Date</button>
+        </div>
+      </div>
+      <div id="ownerStockCompareBody"></div>
+    </div>
+
     <div id="adminStep3" class="hidden"></div>
+  </div>
+
+  <!-- DAY FULL CALCULATION MODAL (For both Staff & Owner) -->
+  <div id="dayDetailModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="row-between" style="margin-bottom:10px;">
+        <h3 id="dayDetailTitle" style="margin:0;">Day Calculation</h3>
+        <button class="btn btn-light btn-sm" onclick="closeDayDetailModal()">Close ✕</button>
+      </div>
+      <div id="dayDetailBody"></div>
+    </div>
   </div>
 
   <!-- ADD NEW ITEM MODAL -->
@@ -535,19 +601,45 @@
     return isNaN(n) ? 0 : n;
   }
 
+  // Network online/offline listeners
+  function updateNetworkBanner() {
+    const banner = document.getElementById('netStatusBanner');
+    if (!navigator.onLine) {
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+      checkPendingOfflineQueue();
+    }
+  }
+  window.addEventListener('online', updateNetworkBanner);
+  window.addEventListener('offline', updateNetworkBanner);
+
   async function init() {
+    updateNetworkBanner();
     const saved = localStorage.getItem('ard211_user');
     if (saved) {
       currentUser = JSON.parse(saved);
       await routeUser();
       return;
     }
-    const { data, error } = await db.from('users').select('user_id, full_name, role').eq('is_active', true).order('user_id');
     const listEl = document.getElementById('userList');
-    if (error) {
-      listEl.innerHTML = '<p style="color:red;">ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക (Connection error).</p>';
-      return;
+    try {
+      const { data, error } = await db.from('users').select('user_id, full_name, role').eq('is_active', true).order('user_id');
+      if (error) throw error;
+      localStorage.setItem('ard211_cached_users', JSON.stringify(data));
+      renderUserButtons(data);
+    } catch (e) {
+      const cached = localStorage.getItem('ard211_cached_users');
+      if (cached) {
+        renderUserButtons(JSON.parse(cached));
+      } else {
+        listEl.innerHTML = '<p style="color:red;">ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക (Connection error).</p>';
+      }
     }
+  }
+
+  function renderUserButtons(data) {
+    const listEl = document.getElementById('userList');
     listEl.innerHTML = '';
     data.forEach(u => {
       const btn = document.createElement('button');
@@ -626,50 +718,74 @@
     if (currentUser.role === 'ADMIN') {
       document.getElementById('adminScreen').classList.remove('hidden');
       document.getElementById('adminSubtitle').textContent = currentUser.full_name;
-      await renderAdmin();
       await applyQuickFilter('YESTERDAY');
+      document.getElementById('stockCompareDateInput').value = todayStr();
+      await loadOwnerStockComparison();
+      await renderAdminItemsTab();
     } else {
       document.getElementById('staffScreen').classList.remove('hidden');
       document.getElementById('staffSubtitle').textContent = currentUser.full_name + ' • ' + todayStr();
+      restoreWorkingDraftIfAny();
+      checkPendingOfflineQueue();
       renderStaff();
     }
   }
 
   async function loadMasterData() {
-    const [sRes, iRes, rRes, commHistRes, stRes, lorryRes] = await Promise.all([
-      db.from('schemes').select('*').eq('is_active', true).order('scheme_id'),
-      db.from('items').select('*').eq('is_active', true).order('item_id'),
-      db.from('scheme_item_rates').select('*').eq('is_active', true),
-      db.from('v_commodity_stock_summary').select('item_id, total_physical_closing').limit(60),
-      db.from('daily_stock_reconciliation').select('scheme_id, item_id, physical_closing, expected_closing').order('stock_id', { ascending: false }).limit(150),
-      db.from('lorry_stock_inwards').select('scheme_id, item_id, quantity').eq('inward_date', todayStr())
-    ]);
-    schemes = sRes.data || [];
-    items = iRes.data || [];
-    rates = rRes.data || [];
+    try {
+      const [sRes, iRes, rRes, commHistRes, stRes, lorryRes] = await Promise.all([
+        db.from('schemes').select('*').eq('is_active', true).order('scheme_id'),
+        db.from('items').select('*').eq('is_active', true).order('item_id'),
+        db.from('scheme_item_rates').select('*').eq('is_active', true),
+        db.from('v_commodity_stock_summary').select('item_id, total_physical_closing').limit(60),
+        db.from('daily_stock_reconciliation').select('scheme_id, item_id, physical_closing, expected_closing').order('stock_id', { ascending: false }).limit(150),
+        db.from('lorry_stock_inwards').select('scheme_id, item_id, quantity').eq('inward_date', todayStr())
+      ]);
+      if (sRes.error) throw sRes.error;
+      schemes = sRes.data || [];
+      items = iRes.data || [];
+      rates = rRes.data || [];
 
-    commodityOpeningMap = {};
-    (commHistRes.data || []).forEach(r => {
-      if (commodityOpeningMap[r.item_id] === undefined) {
-        commodityOpeningMap[r.item_id] = Number(r.total_physical_closing);
+      commodityOpeningMap = {};
+      (commHistRes.data || []).forEach(r => {
+        if (commodityOpeningMap[r.item_id] === undefined) {
+          commodityOpeningMap[r.item_id] = Number(r.total_physical_closing);
+        }
+      });
+
+      schemeOpeningMap = {};
+      (stRes.data || []).forEach(r => {
+        const key = `${r.scheme_id || 0}_${r.item_id}`;
+        if (schemeOpeningMap[key] === undefined) {
+          schemeOpeningMap[key] = Number(r.physical_closing);
+        }
+      });
+
+      todaySchemeLorryMap = {};
+      todayCommodityLorryMap = {};
+      (lorryRes.data || []).forEach(l => {
+        const key = `${l.scheme_id}_${l.item_id}`;
+        todaySchemeLorryMap[key] = (todaySchemeLorryMap[key] || 0) + Number(l.quantity);
+        todayCommodityLorryMap[l.item_id] = (todayCommodityLorryMap[l.item_id] || 0) + Number(l.quantity);
+      });
+
+      // Cache master data locally so offline draft works seamlessly even if page reloads offline
+      localStorage.setItem('ard211_master_cache', JSON.stringify({
+        schemes, items, rates, commodityOpeningMap, todayCommodityLorryMap, schemeOpeningMap, todaySchemeLorryMap
+      }));
+    } catch (e) {
+      const cached = localStorage.getItem('ard211_master_cache');
+      if (cached) {
+        const c = JSON.parse(cached);
+        schemes = c.schemes || [];
+        items = c.items || [];
+        rates = c.rates || [];
+        commodityOpeningMap = c.commodityOpeningMap || {};
+        todayCommodityLorryMap = c.todayCommodityLorryMap || {};
+        schemeOpeningMap = c.schemeOpeningMap || {};
+        todaySchemeLorryMap = c.todaySchemeLorryMap || {};
       }
-    });
-
-    schemeOpeningMap = {};
-    (stRes.data || []).forEach(r => {
-      const key = `${r.scheme_id || 0}_${r.item_id}`;
-      if (schemeOpeningMap[key] === undefined) {
-        schemeOpeningMap[key] = Number(r.physical_closing);
-      }
-    });
-
-    todaySchemeLorryMap = {};
-    todayCommodityLorryMap = {};
-    (lorryRes.data || []).forEach(l => {
-      const key = `${l.scheme_id}_${l.item_id}`;
-      todaySchemeLorryMap[key] = (todaySchemeLorryMap[key] || 0) + Number(l.quantity);
-      todayCommodityLorryMap[l.item_id] = (todayCommodityLorryMap[l.item_id] || 0) + Number(l.quantity);
-    });
+    }
   }
 
   function getRate(schemeId, itemId) {
@@ -689,6 +805,245 @@
     return u;
   }
 
+  // ==========================================
+  // OFFLINE DRAFT AUTO-SAVE & QUEUE SYNC
+  // ==========================================
+  function getWorkingDraftKey() {
+    return `ard211_working_draft_${todayStr()}`;
+  }
+
+  function autoSaveWorkingDraft() {
+    if (!currentUser || currentUser.role !== 'STAFF') return;
+    const draft = {
+      closing_date: todayStr(),
+      schemeQty,
+      extraSales,
+      otherIncomes,
+      commodityPhysicalStock,
+      kstore: document.getElementById('kstoreInput')?.value || '',
+      cash: document.getElementById('cashInput')?.value || '',
+      upi: document.getElementById('upiInput')?.value || '',
+      expense: document.getElementById('expenseInput')?.value || '',
+      expenseNote: document.getElementById('expenseNoteInput')?.value || '',
+      saved_at: new Date().toLocaleTimeString()
+    };
+    localStorage.setItem(getWorkingDraftKey(), JSON.stringify(draft));
+  }
+
+  function restoreWorkingDraftIfAny() {
+    const raw = localStorage.getItem(getWorkingDraftKey());
+    if (!raw) return;
+    try {
+      const d = JSON.parse(raw);
+      schemeQty = d.schemeQty || {};
+      extraSales = (d.extraSales && d.extraSales.length) ? d.extraSales : [{ item_id: '', quantity: '', amount: '' }];
+      otherIncomes = (d.otherIncomes && d.otherIncomes.length) ? d.otherIncomes : [{ income_type: 'ചാക്ക് വിൽപ്പന (Chaaku Sale)', amount: '' }];
+      commodityPhysicalStock = d.commodityPhysicalStock || {};
+      if (document.getElementById('kstoreInput')) document.getElementById('kstoreInput').value = d.kstore || '';
+      if (document.getElementById('cashInput')) document.getElementById('cashInput').value = d.cash || '';
+      if (document.getElementById('upiInput')) document.getElementById('upiInput').value = d.upi || '';
+      if (document.getElementById('expenseInput')) document.getElementById('expenseInput').value = d.expense || '';
+      if (document.getElementById('expenseNoteInput')) document.getElementById('expenseNoteInput').value = d.expenseNote || '';
+    } catch (e) {}
+  }
+
+  function buildClosingPayload() {
+    const t = recalcTotals();
+    const expNotes = document.getElementById('expenseNoteInput').value.trim();
+    return {
+      closing_date: todayStr(),
+      submitted_by: currentUser.user_id,
+      ration_sales_total: t.rationTotal,
+      extra_sales_total: t.extraTotal,
+      kstore_sales_total: t.kstoreTotal,
+      other_income_total: t.otherTotal,
+      cash_collected: t.cash,
+      upi_collected: t.upi,
+      counter_expenses: t.exp,
+      expense_notes: expNotes,
+      schemeQtySnapshot: { ...schemeQty },
+      extraSalesSnapshot: JSON.parse(JSON.stringify(extraSales)),
+      otherIncomesSnapshot: JSON.parse(JSON.stringify(otherIncomes)),
+      commodityPhysicalSnapshot: { ...commodityPhysicalStock },
+      created_offline_at: new Date().toISOString()
+    };
+  }
+
+  function queueOfflineSubmission(payload) {
+    const q = JSON.parse(localStorage.getItem('ard211_offline_queue') || '[]');
+    // Replace any existing draft for the same date so duplicate submissions don't happen
+    const filtered = q.filter(item => item.closing_date !== payload.closing_date);
+    filtered.push(payload);
+    localStorage.setItem('ard211_offline_queue', JSON.stringify(filtered));
+    checkPendingOfflineQueue();
+  }
+
+  function saveOfflineDraftManually() {
+    autoSaveWorkingDraft();
+    const payload = buildClosingPayload();
+    queueOfflineSubmission(payload);
+    alert('കണക്ക് ഫോണിൽ ഡ്രാഫ്റ്റായി (Draft) സേവ് ചെയ്തു! ഇന്റർനെറ്റ് വരുമ്പോൾ മുകളിലുള്ള "Sync Now" അമർത്തി അപ്‌ലോഡ് ചെയ്യാം.');
+  }
+
+  function checkPendingOfflineQueue() {
+    const q = JSON.parse(localStorage.getItem('ard211_offline_queue') || '[]');
+    const banner = document.getElementById('pendingDraftBanner');
+    const info = document.getElementById('pendingDraftInfo');
+    if (!banner) return;
+    if (q.length > 0) {
+      banner.classList.remove('hidden');
+      info.textContent = `${q.length} ദിവസത്തെ കണക്ക് അപ്‌ലോഡ് ചെയ്യാൻ ബാക്കിയുണ്ട് (${q.map(x => x.closing_date).join(', ')})`;
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  async function uploadPayloadToSupabase(payload) {
+    const { data: closing, error } = await db.from('daily_closings').insert({
+      closing_date: payload.closing_date,
+      submitted_by: payload.submitted_by,
+      ration_sales_total: payload.ration_sales_total,
+      extra_sales_total: payload.extra_sales_total,
+      kstore_sales_total: payload.kstore_sales_total,
+      other_income_total: payload.other_income_total,
+      cash_collected: payload.cash_collected,
+      upi_collected: payload.upi_collected,
+      counter_expenses: payload.counter_expenses,
+      expense_notes: payload.expense_notes
+    }).select().single();
+
+    if (error) throw error;
+
+    const closingId = closing.closing_id;
+    const saleLines = [];
+    const extraSoldByItem = {};
+
+    Object.keys(payload.schemeQtySnapshot || {}).forEach(k => {
+      const qty = cleanNum(payload.schemeQtySnapshot[k]);
+      if (qty > 0) {
+        const [scheme_id, item_id] = k.split('_').map(Number);
+        saleLines.push({
+          closing_id: closingId,
+          sale_type: 'SCHEME_RATION',
+          scheme_id,
+          item_id,
+          quantity: qty,
+          applied_rate: getRate(scheme_id, item_id)
+        });
+      }
+    });
+
+    (payload.extraSalesSnapshot || []).forEach(ex => {
+      const qty = cleanNum(ex.quantity);
+      const amt = cleanNum(ex.amount);
+      if (ex.item_id && qty > 0) {
+        saleLines.push({
+          closing_id: closingId,
+          sale_type: 'EXTRA_SALE',
+          scheme_id: null,
+          item_id: Number(ex.item_id),
+          quantity: qty,
+          applied_rate: amt / qty
+        });
+        extraSoldByItem[ex.item_id] = (extraSoldByItem[ex.item_id] || 0) + qty;
+      }
+    });
+
+    if (saleLines.length) await db.from('daily_sale_lines').insert(saleLines);
+
+    const validIncomes = (payload.otherIncomesSnapshot || [])
+      .filter(o => cleanNum(o.amount) > 0)
+      .map(o => ({
+        closing_id: closingId,
+        income_type: o.income_type || 'മറ്റ് വരവ് (Other)',
+        amount: cleanNum(o.amount),
+        entered_by: payload.submitted_by
+      }));
+    if (validIncomes.length) await db.from('other_income_entries').insert(validIncomes);
+
+    const stockRows = [];
+    items.filter(i => i.track_stock).forEach(it => {
+      const linkedSchemes = schemes.filter(s => getItemsForScheme(s.scheme_id).some(x => x.item_id === it.item_id));
+      const physTotal = cleanNum((payload.commodityPhysicalSnapshot || {})[it.item_id]);
+      const extraQty = extraSoldByItem[it.item_id] || 0;
+
+      if (!linkedSchemes.length) {
+        stockRows.push({
+          closing_id: closingId,
+          scheme_id: null,
+          item_id: it.item_id,
+          opening_stock: commodityOpeningMap[it.item_id] || 0,
+          inward_stock: todayCommodityLorryMap[it.item_id] || 0,
+          ration_qty_sold: 0,
+          extra_qty_sold: extraQty,
+          physical_closing: physTotal
+        });
+        return;
+      }
+
+      let totalExpected = 0;
+      const schCalc = linkedSchemes.map((s, idx) => {
+        const key = `${s.scheme_id}_${it.item_id}`;
+        const open = schemeOpeningMap[key] || 0;
+        const lorry = todaySchemeLorryMap[key] || 0;
+        const sold = cleanNum((payload.schemeQtySnapshot || {})[key]);
+        const ex = idx === 0 ? extraQty : 0;
+        const exp = Math.max(0, open + lorry - sold - ex);
+        totalExpected += exp;
+        return { scheme_id: s.scheme_id, open, lorry, sold, ex, exp };
+      });
+
+      let remainingPhys = physTotal;
+      schCalc.forEach((sc, idx) => {
+        let schPhys = 0;
+        if (idx === schCalc.length - 1) {
+          schPhys = remainingPhys;
+        } else if (totalExpected > 0) {
+          schPhys = Math.min(remainingPhys, sc.exp);
+          remainingPhys -= schPhys;
+        }
+        stockRows.push({
+          closing_id: closingId,
+          scheme_id: sc.scheme_id,
+          item_id: it.item_id,
+          opening_stock: sc.open,
+          inward_stock: sc.lorry,
+          ration_qty_sold: sc.sold,
+          extra_qty_sold: sc.ex,
+          physical_closing: schPhys
+        });
+      });
+    });
+
+    if (stockRows.length) await db.from('daily_stock_reconciliation').insert(stockRows);
+  }
+
+  async function syncPendingDrafts() {
+    if (!navigator.onLine) {
+      return alert('ഇപ്പോഴും ഇന്റർനെറ്റ് ഇല്ല (Still Offline). നെറ്റ് ഓൺ ആക്കിയ ശേഷം ശ്രമിക്കുക.');
+    }
+    const q = JSON.parse(localStorage.getItem('ard211_offline_queue') || '[]');
+    if (!q.length) return;
+
+    const remaining = [];
+    for (const payload of q) {
+      try {
+        await uploadPayloadToSupabase(payload);
+        localStorage.removeItem(`ard211_working_draft_${payload.closing_date}`);
+      } catch (e) {
+        remaining.push(payload);
+      }
+    }
+    localStorage.setItem('ard211_offline_queue', JSON.stringify(remaining));
+    checkPendingOfflineQueue();
+    if (remaining.length === 0) {
+      alert('ഫോണിലുണ്ടായിരുന്ന ഡ്രാഫ്റ്റ് കണക്ക് വിജയകരമായി സെർവറിലേക്ക് അപ്‌ലോഡ് ചെയ്തു! (Draft Synced Successfully)');
+    } else {
+      alert('അപ്‌ലോഡ് പൂർത്തിയായില്ല. വീണ്ടും ശ്രമിക്കുക.');
+    }
+  }
+
+  // ADD NEW ITEM MODAL
   function openAddItemModal() {
     document.getElementById('newItemEn').value = '';
     document.getElementById('newItemMl').value = '';
@@ -760,10 +1115,11 @@
 
     closeAddItemModal();
     await loadMasterData();
-    if (currentUser.role === 'ADMIN') await renderAdmin();
+    if (currentUser.role === 'ADMIN') await renderAdminItemsTab();
     else renderStaff();
   }
 
+  // RATE EDIT WINDOW
   function openRateWindow() {
     document.getElementById('staffScreen').classList.add('hidden');
     document.getElementById('adminScreen').classList.add('hidden');
@@ -863,7 +1219,7 @@
     await loadMasterData();
     if (currentUser.role === 'ADMIN') {
       document.getElementById('adminScreen').classList.remove('hidden');
-      await renderAdmin();
+      await renderAdminItemsTab();
     } else {
       document.getElementById('staffScreen').classList.remove('hidden');
       renderStaff();
@@ -871,6 +1227,7 @@
     }
   }
 
+  // LORRY STOCK WINDOW
   async function openLorryWindow() {
     document.getElementById('staffScreen').classList.add('hidden');
     document.getElementById('adminScreen').classList.add('hidden');
@@ -917,7 +1274,7 @@
     document.getElementById('lorryScreen').classList.add('hidden');
     if (currentUser.role === 'ADMIN') {
       document.getElementById('adminScreen').classList.remove('hidden');
-      renderAdmin();
+      loadOwnerStockComparison();
     } else {
       document.getElementById('staffScreen').classList.remove('hidden');
       renderStockCards();
@@ -986,13 +1343,17 @@
     });
   }
 
+  // STAFF DAILY CLOSING FLOW
   function setStaffTab(n) {
     for (let i = 1; i <= 4; i++) {
       document.getElementById('staffStep' + i).classList.toggle('hidden', i !== n);
       document.getElementById('stTab' + i).classList.toggle('active', i === n);
     }
     if (n === 3) renderStockCards();
-    if (n === 4) recalcTotals();
+    if (n === 4) {
+      renderStaffSchemeBreakdown();
+      recalcTotals();
+    }
     window.scrollTo(0, 0);
   }
 
@@ -1012,15 +1373,17 @@
         const key = s.scheme_id + '_' + it.item_id;
         const rate = getRate(s.scheme_id, it.item_id);
         const val = schemeQty[key] || '';
+        const lineAmt = cleanNum(val) * rate;
         rowsHtml += `
           <div class="item-row row-between">
             <div style="flex:1;">
               <div style="font-weight:700;">${it.name_ml || it.name_en} (${it.name_en})</div>
               <div class="muted">വില (Rate): ₹${rate.toFixed(2)} / ${it.unit}</div>
+              <div class="line-total-tag" id="lt_${key}">${cleanNum(val) > 0 ? `${cleanNum(val)} ${it.unit} × ₹${rate.toFixed(2)} = ₹${lineAmt.toFixed(2)}` : ''}</div>
             </div>
             <div style="width:125px; display:flex; align-items:center; gap:6px;">
               <input type="text" inputmode="decimal" placeholder="0" value="${val}"
-                oninput="schemeQty['${key}'] = this.value; recalcTotals();" class="num-box" />
+                oninput="onSchemeQtyInput('${key}', ${rate}, '${it.unit}', this.value)" class="num-box" />
               <span style="font-size:12px; font-weight:700;">${it.unit}</span>
             </div>
           </div>`;
@@ -1042,6 +1405,17 @@
     renderStockCards();
   }
 
+  function onSchemeQtyInput(key, rate, unit, rawVal) {
+    schemeQty[key] = rawVal;
+    const q = cleanNum(rawVal);
+    const el = document.getElementById('lt_' + key);
+    if (el) {
+      el.textContent = q > 0 ? `${q} ${unit} × ₹${rate.toFixed(2)} = ₹${(q * rate).toFixed(2)}` : '';
+    }
+    recalcTotals();
+    autoSaveWorkingDraft();
+  }
+
   function renderExtraRows() {
     const box = document.getElementById('extraRows');
     box.innerHTML = '';
@@ -1054,11 +1428,11 @@
       const div = document.createElement('div');
       div.style.cssText = 'display:flex; gap:6px; margin-bottom:8px; align-items:center;';
       div.innerHTML = `
-        <select onchange="extraSales[${idx}].item_id = this.value" style="font-size:14px; flex:2;">${opts}</select>
-        <input type="text" inputmode="decimal" placeholder="അളവ്" value="${row.quantity}"
-          oninput="extraSales[${idx}].quantity = this.value" class="num-box" style="flex:1;" />
-        <input type="text" inputmode="decimal" placeholder="₹ തുക" value="${row.amount}"
-          oninput="extraSales[${idx}].amount = this.value; recalcTotals();" class="num-box" style="flex:1.1;" />
+        <select onchange="extraSales[${idx}].item_id = this.value; autoSaveWorkingDraft();" style="font-size:14px; flex:2;">${opts}</select>
+        <input type="text" inputmode="decimal" placeholder="അളവ് (Qty)" value="${row.quantity}"
+          oninput="extraSales[${idx}].quantity = this.value; autoSaveWorkingDraft();" class="num-box" style="flex:1;" />
+        <input type="text" inputmode="decimal" placeholder="₹ തുക (Amt)" value="${row.amount}"
+          oninput="extraSales[${idx}].amount = this.value; recalcTotals(); autoSaveWorkingDraft();" class="num-box" style="flex:1.1;" />
         <button type="button" class="btn-del-row" title="വരി കളയുക" onclick="removeExtraRow(${idx})">✕</button>`;
       box.appendChild(div);
     });
@@ -1067,12 +1441,14 @@
   function addExtraRow() {
     extraSales.push({ item_id: '', quantity: '', amount: '' });
     renderExtraRows();
+    autoSaveWorkingDraft();
   }
 
   function removeExtraRow(idx) {
     extraSales.splice(idx, 1);
     renderExtraRows();
     recalcTotals();
+    autoSaveWorkingDraft();
   }
 
   function renderIncomeRows() {
@@ -1082,9 +1458,10 @@
       const div = document.createElement('div');
       div.style.cssText = 'display:flex; gap:6px; margin-bottom:8px; align-items:center;';
       div.innerHTML = `
-        <input type="text" value="${row.income_type}" oninput="otherIncomes[${idx}].income_type = this.value" style="font-size:15px; flex:1;" />
+        <input type="text" placeholder="വിറ്റ സാധനത്തിന്റെ പേര് എഴുതുക" value="${row.income_type}"
+          oninput="otherIncomes[${idx}].income_type = this.value; autoSaveWorkingDraft();" style="font-size:15px; flex:1;" />
         <input type="text" inputmode="decimal" placeholder="₹ തുക" value="${row.amount}"
-          oninput="otherIncomes[${idx}].amount = this.value; recalcTotals();" class="num-box" style="width:110px;" />
+          oninput="otherIncomes[${idx}].amount = this.value; recalcTotals(); autoSaveWorkingDraft();" class="num-box" style="width:110px;" />
         <button type="button" class="btn-del-row" title="വരി കളയുക" onclick="removeIncomeRow(${idx})">✕</button>`;
       box.appendChild(div);
     });
@@ -1093,12 +1470,14 @@
   function addIncomeRow(label) {
     otherIncomes.push({ income_type: label, amount: '' });
     renderIncomeRows();
+    autoSaveWorkingDraft();
   }
 
   function removeIncomeRow(idx) {
     otherIncomes.splice(idx, 1);
     renderIncomeRows();
     recalcTotals();
+    autoSaveWorkingDraft();
   }
 
   function getTodayTotalSoldForCommodity(itemId) {
@@ -1141,12 +1520,63 @@
           <div style="width:130px;">
             <label style="font-size:11px; font-weight:700; color:#065f46; display:block; text-align:right;">കടയിലെ ബാക്കി (${it.unit})</label>
             <input type="text" inputmode="decimal" placeholder="0" value="${commodityPhysicalStock[it.item_id] || ''}"
-              oninput="commodityPhysicalStock[${it.item_id}] = this.value"
+              oninput="commodityPhysicalStock[${it.item_id}] = this.value; autoSaveWorkingDraft();"
               class="num-box" style="border-color:#059669; font-size:22px; height:52px;" />
           </div>
         </div>`;
       box.appendChild(card);
     });
+  }
+
+  // Staff-side Scheme + Commodity Calculation Breakdown (e.g. PHH - CMR Rice: 25 KG × ₹2.00 = ₹50.00)
+  function renderStaffSchemeBreakdown() {
+    const card = document.getElementById('staffSchemeBreakdownCard');
+    if (!card) return;
+    let html = `<h3 style="margin:0 0 8px; color:#1e3a8a;">ഇന്നത്തെ വിൽപ്പന കണക്ക് (Today's Scheme-Wise Breakdown)</h3>`;
+    let hasAny = false;
+
+    schemes.forEach(s => {
+      getItemsForScheme(s.scheme_id).forEach(it => {
+        const key = `${s.scheme_id}_${it.item_id}`;
+        const qty = cleanNum(schemeQty[key]);
+        if (qty > 0) {
+          hasAny = true;
+          const rate = getRate(s.scheme_id, it.item_id);
+          const amt = qty * rate;
+          html += `
+            <div class="item-row row-between">
+              <div>
+                <span class="badge badge-amber">${s.scheme_code}</span> <b>${it.name_ml || it.name_en} (${it.name_en})</b>
+                <div class="muted">${qty} ${it.unit} × ₹${rate.toFixed(2)} / ${it.unit}</div>
+              </div>
+              <b style="font-size:16px; color:#065f46;">₹${amt.toFixed(2)}</b>
+            </div>`;
+        }
+      });
+    });
+
+    extraSales.forEach(ex => {
+      const qty = cleanNum(ex.quantity);
+      const amt = cleanNum(ex.amount);
+      if (ex.item_id && (qty > 0 || amt > 0)) {
+        hasAny = true;
+        const it = items.find(x => x.item_id == ex.item_id);
+        const effRate = qty > 0 ? (amt / qty) : 0;
+        html += `
+          <div class="item-row row-between">
+            <div>
+              <span class="badge badge-blue">EXTRA SALE</span> <b>${it ? (it.name_ml || it.name_en) : 'Item'}</b>
+              <div class="muted">${qty} ${it?.unit || ''} @ ₹${effRate.toFixed(2)}</div>
+            </div>
+            <b style="font-size:16px; color:#065f46;">₹${amt.toFixed(2)}</b>
+          </div>`;
+      }
+    });
+
+    if (!hasAny) {
+      html += '<p class="muted" style="margin:0;">റേഷൻ വിൽപ്പന അളവുകൾ ഒന്നും നൽകിയിട്ടില്ല.</p>';
+    }
+    card.innerHTML = html;
   }
 
   function recalcTotals() {
@@ -1189,147 +1619,38 @@
     btn.disabled = true;
     btn.textContent = 'സേവ് ചെയ്യുന്നു... (Saving...)';
 
+    const payload = buildClosingPayload();
+
+    if (!navigator.onLine) {
+      queueOfflineSubmission(payload);
+      btn.disabled = false;
+      btn.textContent = 'കണക്ക് സമർപ്പിക്കുക (Submit Closing)';
+      alert('ഇന്റർനെറ്റ് ഇല്ലാത്തതിനാൽ കണക്ക് ഫോണിൽ ഡ്രാഫ്റ്റായി (Draft) സേവ് ചെയ്തു! നെറ്റ് വരുമ്പോൾ "Sync Now" അമർത്തുക.');
+      return;
+    }
+
     try {
-      const t = recalcTotals();
-      const expNotes = document.getElementById('expenseNoteInput').value.trim();
-
-      const { data: closing, error } = await db.from('daily_closings').insert({
-        closing_date: todayStr(),
-        submitted_by: currentUser.user_id,
-        ration_sales_total: t.rationTotal,
-        extra_sales_total: t.extraTotal,
-        kstore_sales_total: t.kstoreTotal,
-        other_income_total: t.otherTotal,
-        cash_collected: t.cash,
-        upi_collected: t.upi,
-        counter_expenses: t.exp,
-        expense_notes: expNotes
-      }).select().single();
-
-      if (error) {
-        alert('Error: ' + error.message);
-        btn.disabled = false;
-        btn.textContent = 'കണക്ക് സമർപ്പിക്കുക (Submit Closing)';
-        return;
-      }
-
-      const closingId = closing.closing_id;
-      const saleLines = [];
-      const extraSoldByItem = {};
-
-      Object.keys(schemeQty).forEach(k => {
-        const qty = cleanNum(schemeQty[k]);
-        if (qty > 0) {
-          const [scheme_id, item_id] = k.split('_').map(Number);
-          saleLines.push({
-            closing_id: closingId,
-            sale_type: 'SCHEME_RATION',
-            scheme_id,
-            item_id,
-            quantity: qty,
-            applied_rate: getRate(scheme_id, item_id)
-          });
-        }
-      });
-
-      extraSales.forEach(ex => {
-        const qty = cleanNum(ex.quantity);
-        const amt = cleanNum(ex.amount);
-        if (ex.item_id && qty > 0) {
-          saleLines.push({
-            closing_id: closingId,
-            sale_type: 'EXTRA_SALE',
-            scheme_id: null,
-            item_id: Number(ex.item_id),
-            quantity: qty,
-            applied_rate: amt / qty
-          });
-          extraSoldByItem[ex.item_id] = (extraSoldByItem[ex.item_id] || 0) + qty;
-        }
-      });
-
-      if (saleLines.length) await db.from('daily_sale_lines').insert(saleLines);
-
-      const validIncomes = otherIncomes
-        .filter(o => cleanNum(o.amount) > 0)
-        .map(o => ({
-          closing_id: closingId,
-          income_type: o.income_type,
-          amount: cleanNum(o.amount),
-          entered_by: currentUser.user_id
-        }));
-      if (validIncomes.length) await db.from('other_income_entries').insert(validIncomes);
-
-      const stockRows = [];
-      items.filter(i => i.track_stock).forEach(it => {
-        const linkedSchemes = schemes.filter(s => getItemsForScheme(s.scheme_id).some(x => x.item_id === it.item_id));
-        const physTotal = cleanNum(commodityPhysicalStock[it.item_id]);
-        const extraQty = extraSoldByItem[it.item_id] || 0;
-
-        if (!linkedSchemes.length) {
-          stockRows.push({
-            closing_id: closingId,
-            scheme_id: null,
-            item_id: it.item_id,
-            opening_stock: commodityOpeningMap[it.item_id] || 0,
-            inward_stock: todayCommodityLorryMap[it.item_id] || 0,
-            ration_qty_sold: 0,
-            extra_qty_sold: extraQty,
-            physical_closing: physTotal
-          });
-          return;
-        }
-
-        let totalExpected = 0;
-        const schCalc = linkedSchemes.map((s, idx) => {
-          const key = `${s.scheme_id}_${it.item_id}`;
-          const open = schemeOpeningMap[key] || 0;
-          const lorry = todaySchemeLorryMap[key] || 0;
-          const sold = cleanNum(schemeQty[key]);
-          const ex = idx === 0 ? extraQty : 0;
-          const exp = Math.max(0, open + lorry - sold - ex);
-          totalExpected += exp;
-          return { scheme_id: s.scheme_id, open, lorry, sold, ex, exp };
-        });
-
-        let remainingPhys = physTotal;
-        schCalc.forEach((sc, idx) => {
-          let schPhys = 0;
-          if (idx === schCalc.length - 1) {
-            schPhys = remainingPhys;
-          } else if (totalExpected > 0) {
-            schPhys = Math.min(remainingPhys, sc.exp);
-            remainingPhys -= schPhys;
-          }
-          stockRows.push({
-            closing_id: closingId,
-            scheme_id: sc.scheme_id,
-            item_id: it.item_id,
-            opening_stock: sc.open,
-            inward_stock: sc.lorry,
-            ration_qty_sold: sc.sold,
-            extra_qty_sold: sc.ex,
-            physical_closing: schPhys
-          });
-        });
-      });
-
-      if (stockRows.length) await db.from('daily_stock_reconciliation').insert(stockRows);
-
+      await uploadPayloadToSupabase(payload);
+      localStorage.removeItem(getWorkingDraftKey());
       alert('ഇന്നത്തെ കണക്ക് വിജയകരമായി സേവ് ചെയ്തു! (Daily Closing Saved)');
       logout();
     } catch (e) {
-      alert('Save failed: ' + e.message);
+      queueOfflineSubmission(payload);
       btn.disabled = false;
       btn.textContent = 'കണക്ക് സമർപ്പിക്കുക (Submit Closing)';
+      alert('നെറ്റ്‌വർക്ക് തടസ്സം കാരണം കണക്ക് ഫോണിൽ ഡ്രാഫ്റ്റായി (Draft) സുരക്ഷിതമായി സേവ് ചെയ്തിട്ടുണ്ട്. നെറ്റ് ശരിയാകുമ്പോൾ "Sync Now" അമർത്തുക.');
     }
   }
 
+  // ==========================================
+  // OWNER PANEL: SALES, FULL DAY CALCULATION & STOCK COMPARISON
+  // ==========================================
   function setAdminTab(n) {
     for (let i = 1; i <= 3; i++) {
       document.getElementById('adminStep' + i).classList.toggle('hidden', i !== n);
       document.getElementById('adTab' + i).classList.toggle('active', i === n);
     }
+    if (n === 2) loadOwnerStockComparison();
   }
 
   function setSingleDayFromDate() {
@@ -1431,6 +1752,50 @@
         </div>
       </div>`;
 
+    // Scheme + Commodity Wise Sales with Rate × Quantity = Amount
+    const schCommMap = {};
+    saleLines.forEach(l => {
+      const sLabel = l.sale_type === 'EXTRA_SALE' ? 'EXTRA SALE' : (l.schemes?.scheme_code || 'OTHER');
+      const rateVal = Number(l.applied_rate) || 0;
+      const key = `${sLabel}_${l.item_id}_${rateVal}`;
+      if (!schCommMap[key]) {
+        schCommMap[key] = {
+          scheme: sLabel,
+          item: `${l.items?.name_ml || l.items?.name_en} (${l.items?.name_en})`,
+          unit: l.items?.unit || '',
+          rate: rateVal,
+          qty: 0,
+          amt: 0
+        };
+      }
+      schCommMap[key].qty += Number(l.quantity) || 0;
+      schCommMap[key].amt += Number(l.line_total) || 0;
+    });
+
+    const scBox = document.getElementById('periodSchemeCommodityBreakdown');
+    let scHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#1e3a8a;">Scheme + Commodity Calculation (Qty × Rate = ₹)</h3>`;
+    const scKeys = Object.keys(schCommMap);
+    if (!scKeys.length) {
+      scHtml += '<p class="muted">No scheme-wise sales recorded for this date selection.</p>';
+    } else {
+      scKeys.forEach(k => {
+        const sc = schCommMap[k];
+        scHtml += `
+          <div class="item-row row-between">
+            <div>
+              <span class="badge badge-amber">${sc.scheme}</span> <b>${sc.item}</b>
+              <div class="muted">${sc.qty.toFixed(2)} ${sc.unit} × ₹${sc.rate.toFixed(2)} / ${sc.unit}</div>
+            </div>
+            <div style="text-align:right;">
+              <b style="color:#065f46; font-size:16px;">₹${sc.amt.toFixed(2)}</b>
+            </div>
+          </div>`;
+      });
+    }
+    scHtml += '</div>';
+    scBox.innerHTML = scHtml;
+
+    // Commodity-Only Wise Sales
     const commMap = {};
     saleLines.forEach(l => {
       const id = l.item_id;
@@ -1449,10 +1814,10 @@
     });
 
     const commBox = document.getElementById('periodCommodityBreakdown');
-    let commHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#065f46;">Commodity-Only Wise Sales</h3>`;
+    let commHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#065f46;">Commodity-Only Total Sales</h3>`;
     const commKeys = Object.keys(commMap);
     if (!commKeys.length) {
-      commHtml += '<p class="muted">No sales recorded for this date selection.</p>';
+      commHtml += '<p class="muted">No commodity sales recorded for this date selection.</p>';
     } else {
       commKeys.forEach(k => {
         const c = commMap[k];
@@ -1473,57 +1838,24 @@
     commHtml += '</div>';
     commBox.innerHTML = commHtml;
 
-    const schCommMap = {};
-    saleLines.forEach(l => {
-      const sLabel = l.sale_type === 'EXTRA_SALE' ? 'EXTRA SALE' : (l.schemes?.scheme_code || 'OTHER');
-      const key = `${sLabel}_${l.item_id}`;
-      if (!schCommMap[key]) {
-        schCommMap[key] = {
-          scheme: sLabel,
-          item: `${l.items?.name_ml || l.items?.name_en} (${l.items?.name_en})`,
-          unit: l.items?.unit || '',
-          qty: 0,
-          amt: 0
-        };
-      }
-      schCommMap[key].qty += Number(l.quantity) || 0;
-      schCommMap[key].amt += Number(l.line_total) || 0;
-    });
-
-    const scBox = document.getElementById('periodSchemeCommodityBreakdown');
-    let scHtml = `<div class="card"><h3 style="margin:0 0 8px; color:#1e3a8a;">Scheme + Commodity Wise Sales</h3>`;
-    const scKeys = Object.keys(schCommMap);
-    if (!scKeys.length) {
-      scHtml += '<p class="muted">No scheme-wise sales recorded for this date selection.</p>';
-    } else {
-      scKeys.forEach(k => {
-        const sc = schCommMap[k];
-        scHtml += `
-          <div class="item-row row-between">
-            <div>
-              <span class="badge badge-amber">${sc.scheme}</span> <b>${sc.item}</b>
-            </div>
-            <div style="text-align:right;">
-              <b>${sc.qty.toFixed(2)} ${sc.unit}</b>
-              <div class="muted">₹${sc.amt.toFixed(2)}</div>
-            </div>
-          </div>`;
-      });
-    }
-    scHtml += '</div>';
-    scBox.innerHTML = scHtml;
-
+    // Individual Daily Closing Cards (with "View Full Day Calculation" + Approve / Flag Issue)
     const dailyBox = document.getElementById('periodDailyCards');
     dailyBox.innerHTML = '';
     rows.forEach(c => {
       const ok = Math.abs(Number(c.cash_variance)) < 0.01;
+      const isFlagged = c.status === 'FLAGGED';
+      const isVerified = c.status === 'VERIFIED';
+      const statusBadge = isFlagged
+        ? `<span class="badge badge-red">FLAGGED — Needs Correction</span>`
+        : (isVerified ? `<span class="badge badge-green">VERIFIED</span>` : `<span class="badge badge-amber">SUBMITTED</span>`);
+
       const div = document.createElement('div');
-      div.className = 'card ' + (ok ? 'card-green' : 'card-red');
+      div.className = 'card ' + (isFlagged || !ok ? 'card-red' : 'card-green');
       div.innerHTML = `
         <div class="row-between" style="margin-bottom:8px;">
           <div>
             <b style="font-size:18px;">${c.closing_date}</b>
-            <div class="muted">By ${c.users?.full_name || 'Staff'} • Status: ${c.status}</div>
+            <div class="muted">By ${c.users?.full_name || 'Staff'} • ${statusBadge}</div>
           </div>
           <span class="badge ${ok ? 'badge-green' : 'badge-red'}">Cash Diff: ₹${Number(c.cash_variance).toFixed(2)}</span>
         </div>
@@ -1538,88 +1870,219 @@
             <b>Grand Total: ₹${c.grand_total_sales}</b> (Expenses: ₹${c.counter_expenses})
           </div>
         </div>
+        <button class="btn btn-blue btn-block btn-sm" style="margin-bottom:8px;" onclick="openDayFullCalculation(${c.closing_id}, '${c.closing_date}')">
+          View Full Day Calculation (PHH / AAY / Stock Details)
+        </button>
         <div class="grid-2">
           <button class="btn btn-primary btn-sm" onclick="verifyClosing(${c.closing_id}, 'VERIFIED')">Approve</button>
-          <button class="btn btn-amber btn-sm" onclick="verifyClosing(${c.closing_id}, 'FLAGGED')">Flag Issue</button>
+          <button class="btn btn-red btn-sm" onclick="flagClosingWithNote(${c.closing_id}, '${(c.expense_notes || '').replace(/'/g, '')}')">Flag Issue</button>
         </div>`;
       dailyBox.appendChild(div);
     });
   }
 
-  async function renderAdmin() {
-    const [commRes, stRes] = await Promise.all([
-      db.from('v_commodity_stock_summary').select('*').limit(40),
-      db.from('daily_stock_reconciliation').select('*, schemes(scheme_code, card_color), items(name_en, name_ml, unit), daily_closings(closing_date)').order('stock_id', { ascending: false }).limit(50)
+  async function openDayFullCalculation(closingId, dateStr) {
+    document.getElementById('dayDetailTitle').textContent = `Full Calculation • ${dateStr}`;
+    const body = document.getElementById('dayDetailBody');
+    body.innerHTML = '<p class="muted">Loading day details...</p>';
+    document.getElementById('dayDetailModal').classList.remove('hidden');
+
+    const [linesRes, incRes, stkRes] = await Promise.all([
+      db.from('daily_sale_lines').select('*, schemes(scheme_code), items(name_en, name_ml, unit)').eq('closing_id', closingId),
+      db.from('other_income_entries').select('*').eq('closing_id', closingId),
+      db.from('daily_stock_reconciliation').select('*, schemes(scheme_code), items(name_en, name_ml, unit)').eq('closing_id', closingId)
     ]);
 
-    const step2 = document.getElementById('adminStep2');
-    step2.innerHTML = '';
+    let html = `<h4 style="margin:0 0 6px; color:#1e3a8a;">1. Scheme & Extra Sales (Qty × Rate = Amount)</h4>`;
+    (linesRes.data || []).forEach(l => {
+      const sCode = l.sale_type === 'EXTRA_SALE' ? 'EXTRA' : (l.schemes?.scheme_code || '');
+      html += `
+        <div class="item-row row-between">
+          <div>
+            <span class="badge badge-amber">${sCode}</span> <b>${l.items?.name_ml || l.items?.name_en} (${l.items?.name_en})</b>
+            <div class="muted">${l.quantity} ${l.items?.unit} × ₹${Number(l.applied_rate).toFixed(2)}</div>
+          </div>
+          <b>₹${Number(l.line_total).toFixed(2)}</b>
+        </div>`;
+    });
 
-    const commCard = document.createElement('div');
-    commCard.className = 'card';
-    commCard.innerHTML = `
-      <h3 style="margin:0 0 4px; color:#065f46;">1. Each Commodity Only — Stock Difference</h3>
-      <p class="muted" style="margin:0 0 10px;">Highlights LESS (shortage) or GREATER (excess) physical stock vs expected</p>`;
-    if (!(commRes.data || []).length) {
-      commCard.innerHTML += '<p class="muted">No stock records yet.</p>';
+    if ((incRes.data || []).length) {
+      html += `<h4 style="margin:14px 0 6px; color:#92400e;">2. Chaaku & Other Sales</h4>`;
+      incRes.data.forEach(o => {
+        html += `<div class="item-row row-between"><span>${o.income_type}</span><b>₹${Number(o.amount).toFixed(2)}</b></div>`;
+      });
     }
-    (commRes.data || []).forEach(c => {
-      const v = Number(c.total_stock_variance);
+
+    html += `<h4 style="margin:14px 0 6px; color:#065f46;">3. Stock Opening, Sales & Closing</h4>`;
+    (stkRes.data || []).forEach(s => {
+      html += `
+        <div class="item-row">
+          <b>[${s.schemes?.scheme_code || 'ALL'}] ${s.items?.name_ml || s.items?.name_en}</b>
+          <div class="muted">Open: ${s.opening_stock} | Lorry: +${s.inward_stock} | Ration Sold: -${s.ration_qty_sold} | Extra: -${s.extra_qty_sold} | Expected: ${s.expected_closing}</div>
+        </div>`;
+    });
+
+    body.innerHTML = html;
+  }
+
+  function closeDayDetailModal() {
+    document.getElementById('dayDetailModal').classList.add('hidden');
+  }
+
+  async function verifyClosing(id, status) {
+    await db.from('daily_closings').update({ status }).eq('closing_id', id);
+    await loadOwnerRangeReport();
+  }
+
+  async function flagClosingWithNote(id, existingNote) {
+    const reason = prompt('Enter reason for flagging this closing (e.g. Cash short ₹100 / Rice count mismatch):', existingNote || '');
+    if (reason === null) return;
+    const updatedNote = reason.trim() ? `[FLAGGED: ${reason.trim()}] ${existingNote || ''}`.trim() : existingNote;
+    await db.from('daily_closings').update({ status: 'FLAGGED', expense_notes: updatedNote }).eq('closing_id', id);
+    await loadOwnerRangeReport();
+  }
+
+  // ==========================================
+  // OWNER TAB 2: DATE-BY-DATE QUANTITY COMPARISON
+  // Shows Opening (= Yesterday's Closing), Lorry Inward, Ration Sold, Extra Sold, Expected Closing, Physical Closing, and Diff
+  // Both Commodity-Only Wise and Scheme + Commodity Wise
+  // ==========================================
+  async function setStockCompareDate(mode) {
+    document.getElementById('stk_flt_today').classList.remove('active');
+    document.getElementById('stk_flt_yesterday').classList.remove('active');
+    if (mode === 'TODAY') {
+      document.getElementById('stk_flt_today').classList.add('active');
+      document.getElementById('stockCompareDateInput').value = todayStr();
+    } else {
+      document.getElementById('stk_flt_yesterday').classList.add('active');
+      document.getElementById('stockCompareDateInput').value = yesterdayStr();
+    }
+    await loadOwnerStockComparison();
+  }
+
+  async function loadOwnerStockComparison() {
+    const targetDate = document.getElementById('stockCompareDateInput').value || todayStr();
+    const body = document.getElementById('ownerStockCompareBody');
+    body.innerHTML = '<div class="card"><p class="muted">Loading stock comparison for ' + targetDate + '...</p></div>';
+
+    // Find closings on targetDate
+    const { data: closings } = await db
+      .from('daily_closings')
+      .select('closing_id, closing_date')
+      .eq('closing_date', targetDate);
+
+    const closingIds = (closings || []).map(c => c.closing_id);
+
+    if (!closingIds.length) {
+      body.innerHTML = `
+        <div class="card">
+          <h3 style="margin:0 0 6px;">No Closing Submitted for ${targetDate}</h3>
+          <p class="muted" style="margin:0;">Once staff submit the daily closing for ${targetDate}, you will see Opening (= previous day's closing), Ration + Extra Sales, and Physical Closing comparison here.</p>
+        </div>`;
+      return;
+    }
+
+    const { data: stkRows } = await db
+      .from('daily_stock_reconciliation')
+      .select('*, schemes(scheme_code), items(name_en, name_ml, unit)')
+      .in('closing_id', closingIds);
+
+    const rows = stkRows || [];
+
+    // 1. Aggregate Commodity-Only Comparison Table
+    const commAgg = {};
+    rows.forEach(r => {
+      const id = r.item_id;
+      if (!commAgg[id]) {
+        commAgg[id] = {
+          name: `${r.items?.name_ml || r.items?.name_en} (${r.items?.name_en})`,
+          unit: r.items?.unit || '',
+          open: 0,
+          lorry: 0,
+          rationSold: 0,
+          extraSold: 0,
+          expected: 0,
+          physical: 0,
+          variance: 0
+        };
+      }
+      commAgg[id].open += Number(r.opening_stock) || 0;
+      commAgg[id].lorry += Number(r.inward_stock) || 0;
+      commAgg[id].rationSold += Number(r.ration_qty_sold) || 0;
+      commAgg[id].extraSold += Number(r.extra_qty_sold) || 0;
+      commAgg[id].expected += Number(r.expected_closing) || 0;
+      commAgg[id].physical += Number(r.physical_closing) || 0;
+      commAgg[id].variance += Number(r.stock_variance) || 0;
+    });
+
+    let html = `
+      <div class="card">
+        <h3 style="margin:0 0 4px; color:#065f46;">1. Commodity-Wise Stock Comparison (${targetDate})</h3>
+        <p class="muted" style="margin:0 0 10px;">Opening (= Prev Closing) + Lorry − (Ration + Extra Sold) vs Physical Closing</p>`;
+
+    Object.keys(commAgg).forEach(k => {
+      const c = commAgg[k];
+      const v = c.variance;
       const ok = Math.abs(v) < 0.01;
       const isLess = v < -0.009;
-      const isGreater = v > 0.009;
-      const highlightLabel = ok
-        ? 'BALANCED'
-        : (isLess ? `LESS / SHORT (${v.toFixed(2)} ${c.unit})` : `GREATER / EXCESS (+${v.toFixed(2)} ${c.unit})`);
       const cardBg = ok ? '#f8fafc' : (isLess ? '#fef2f2' : '#fffbeb');
       const cardBorder = ok ? '1px solid #e2e8f0' : (isLess ? '2px solid #dc2626' : '2px solid #d97706');
       const pillClass = ok ? 'badge-green' : (isLess ? 'badge-red' : 'badge-amber');
+      const tagText = ok ? 'BALANCED' : (isLess ? `LESS (${v.toFixed(2)} ${c.unit})` : `GREATER (+${v.toFixed(2)} ${c.unit})`);
 
-      commCard.innerHTML += `
-        <div class="item-row" style="background:${cardBg}; border:${cardBorder}; padding:10px; border-radius:10px; margin-bottom:8px;">
-          <div class="row-between" style="margin-bottom:4px;">
-            <b style="font-size:16px;">${c.name_ml || c.name_en} (${c.name_en})</b>
-            <span class="diff-pill ${pillClass}">
-              Diff: ${v > 0 ? '+' : ''}${v.toFixed(2)} ${c.unit}
-            </span>
+      html += `
+        <div style="background:${cardBg}; border:${cardBorder}; border-radius:10px; padding:10px; margin-bottom:10px;">
+          <div class="row-between" style="margin-bottom:6px;">
+            <b style="font-size:16px;">${c.name}</b>
+            <span class="diff-pill ${pillClass}">${tagText}</span>
           </div>
-          ${!ok ? `<div style="font-size:12px; font-weight:800; color:${isLess ? '#991b1b' : '#92400e'}; margin-bottom:4px;">${highlightLabel}</div>` : ''}
-          <div class="muted">
-            Date: <b>${c.closing_date}</b> • Open: ${c.total_opening_stock} ${c.total_lorry_inward > 0 ? `+ Lorry ${c.total_lorry_inward}` : ''} − Sold ${Number(c.total_ration_sold) + Number(c.total_extra_sold)}
-          </div>
-          <div style="font-size:14px; margin-top:2px;">
-            Expected: <b>${c.total_expected_closing} ${c.unit}</b> | Physical Count: <b>${c.total_physical_closing} ${c.unit}</b>
-          </div>
+          <table class="cmp-tbl">
+            <tr><td>Opening (Prev Closing):</td><td style="text-align:right;"><b>${c.open.toFixed(2)} ${c.unit}</b></td></tr>
+            <tr><td>+ Lorry Inward:</td><td style="text-align:right;"><b>+${c.lorry.toFixed(2)} ${c.unit}</b></td></tr>
+            <tr><td>− Ration Sold (All Schemes):</td><td style="text-align:right;"><b>-${c.rationSold.toFixed(2)} ${c.unit}</b></td></tr>
+            <tr><td>− Extra Sold:</td><td style="text-align:right;"><b>-${c.extraSold.toFixed(2)} ${c.unit}</b></td></tr>
+            <tr style="background:#e2e8f0;"><td><b>Expected Closing:</b></td><td style="text-align:right;"><b>${c.expected.toFixed(2)} ${c.unit}</b></td></tr>
+            <tr><td><b>Actual Physical Closing:</b></td><td style="text-align:right;"><b>${c.physical.toFixed(2)} ${c.unit}</b></td></tr>
+          </table>
         </div>`;
     });
-    step2.appendChild(commCard);
+    html += `</div>`;
 
-    const stCard = document.createElement('div');
-    stCard.className = 'card';
-    stCard.innerHTML = `
-      <h3 style="margin:0 0 4px; color:#1e3a8a;">2. Scheme + Commodity — Balance</h3>
-      <p class="muted" style="margin:0 0 10px;">Auto-calculated scheme allotment balance (Open + Lorry − Ration Sold)</p>`;
-    if (!(stRes.data || []).length) {
-      stCard.innerHTML += '<p class="muted">No scheme stock records yet.</p>';
-    }
-    (stRes.data || []).forEach(s => {
-      const v = Number(s.stock_variance);
-      const ok = Math.abs(v) < 0.01;
-      stCard.innerHTML += `
-        <div class="item-row" style="background:${ok ? '#f8fafc' : '#fef2f2'}; padding:10px; border-radius:10px; margin-bottom:8px;">
-          <div class="row-between" style="margin-bottom:4px;">
-            <b style="font-size:15px;">[${s.schemes?.scheme_code || ''}] ${s.items?.name_ml || s.items?.name_en} (${s.items?.name_en})</b>
-            <span class="diff-pill ${ok ? 'badge-green' : 'badge-red'}">
-              Bal: ${Number(s.expected_closing).toFixed(2)} ${s.items?.unit}
-            </span>
-          </div>
-          <div class="muted">
-            Date: <b>${s.daily_closings?.closing_date}</b> • Open: ${s.opening_stock} ${s.inward_stock > 0 ? `+ Lorry ${s.inward_stock}` : ''} − Sold ${s.ration_qty_sold}
-          </div>
-        </div>`;
+    // 2. Scheme + Commodity Wise Breakdown for targetDate
+    html += `
+      <div class="card">
+        <h3 style="margin:0 0 4px; color:#1e3a8a;">2. Scheme + Commodity Breakdown (${targetDate})</h3>
+        <p class="muted" style="margin:0 0 10px;">Opening + Lorry − Ration Sold per Card Category</p>
+        <table class="cmp-tbl">
+          <thead>
+            <tr>
+              <th>Scheme & Item</th>
+              <th style="text-align:right;">Open</th>
+              <th style="text-align:right;">Lorry</th>
+              <th style="text-align:right;">Sold</th>
+              <th style="text-align:right;">Bal</th>
+            </tr>
+          </thead>
+          <tbody>`;
+
+    rows.forEach(r => {
+      const soldTot = (Number(r.ration_qty_sold) || 0) + (Number(r.extra_qty_sold) || 0);
+      html += `
+        <tr>
+          <td><span class="badge badge-amber">${r.schemes?.scheme_code || 'ALL'}</span> <b>${r.items?.name_ml || r.items?.name_en}</b></td>
+          <td style="text-align:right;">${Number(r.opening_stock).toFixed(1)}</td>
+          <td style="text-align:right;">+${Number(r.inward_stock).toFixed(1)}</td>
+          <td style="text-align:right;">-${soldTot.toFixed(1)}</td>
+          <td style="text-align:right;"><b>${Number(r.expected_closing).toFixed(1)}</b></td>
+        </tr>`;
     });
-    step2.appendChild(stCard);
 
+    html += `</tbody></table></div>`;
+    body.innerHTML = html;
+  }
+
+  // OWNER TAB 3: Manage Items
+  async function renderAdminItemsTab() {
     const step3 = document.getElementById('adminStep3');
     step3.innerHTML = `<div style="padding:12px 12px 0;"><button class="btn btn-dark btn-block" onclick="openAddItemModal()">+ Add New Commodity / K-Store Item</button></div>`;
     const listCard = document.createElement('div');
@@ -1642,15 +2105,10 @@
     step3.appendChild(listCard);
   }
 
-  async function verifyClosing(id, status) {
-    await db.from('daily_closings').update({ status }).eq('closing_id', id);
-    await loadOwnerRangeReport();
-  }
-
   async function keepItem(id) {
     await db.from('items').update({ needs_admin_review: false }).eq('item_id', id);
     await loadMasterData();
-    await renderAdmin();
+    await renderAdminItemsTab();
   }
 
   async function removeItem(id) {
@@ -1661,7 +2119,7 @@
       removed_at: new Date().toISOString()
     }).eq('item_id', id);
     await loadMasterData();
-    await renderAdmin();
+    await renderAdminItemsTab();
   }
 
   init();
